@@ -1,0 +1,587 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/cards/card.tscn" id="card"]
+[ext_resource type="Theme" path="res://themes/combat/combat_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://images/cards/default/frame_skill.svg" id="skill_frame"]
+[ext_resource type="Texture2D" path="res://images/cards/default/banner_skill.svg" id="skill_banner"]
+[ext_resource type="Texture2D" path="res://images/cards/default/frame_rare.svg" id="rare_frame"]
+[ext_resource type="Texture2D" path="res://images/cards/default/banner_rare.svg" id="rare_banner"]
+[ext_resource type="Texture2D" path="res://images/status/energy_orb.svg" id="energy_icon"]
+
+[ext_resource type="Texture2D" path="res://images/status/energy_flow.svg" id="energy_flow"]
+
+[sub_resource type="Gradient" id="TopGradient"]
+colors = PackedColorArray(0.025, 0.09, 0.11, 0.72, 0.025, 0.09, 0.11, 0)
+
+[sub_resource type="GradientTexture2D" id="TopTexture"]
+gradient = SubResource("TopGradient")
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="BottomGradient"]
+colors = PackedColorArray(0.025, 0.09, 0.11, 0, 0.025, 0.09, 0.11, 0.94)
+
+[sub_resource type="GradientTexture2D" id="BottomTexture"]
+gradient = SubResource("BottomGradient")
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="QuietPlate"]
+bg_color = Color(0.035, 0.105, 0.12, 0.72)
+border_width_top = 1
+border_width_bottom = 1
+border_color = Color(0.68, 0.61, 0.4, 0.42)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[node name="CombatUi" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("theme")
+metadata/purpose = "战斗 HUD 与手牌展示占位；数据、按钮和手牌行为等待 Rust 接入。"
+
+[node name="TopShade" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+offset_bottom = 160.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = SubResource("TopTexture")
+expand_mode = 1
+
+[node name="BottomShade" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -290.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = SubResource("BottomTexture")
+expand_mode = 1
+
+[node name="LocationTitle" type="Label" parent="."]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 24.0
+offset_right = 350.0
+offset_bottom = 58.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.76, 0.79, 0.73, 0.85)
+text = "山海 · 汤谷"
+
+[node name="LocationSubtitle" type="Label" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 52.0
+offset_top = 74.0
+offset_right = 350.0
+offset_bottom = 101.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.66, 0.73, 0.64, 1)
+theme_override_font_sizes/font_size = 15
+text = "扶桑之境"
+
+[node name="PhasePanel" type="Panel" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -108.0
+offset_top = 36.0
+offset_right = 108.0
+offset_bottom = 86.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("QuietPlate")
+
+[node name="PhaseLabel" type="Label" parent="PhasePanel"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+text = "对局准备"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PreviewBadge" type="Label" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -250.0
+offset_top = 37.0
+offset_right = -50.0
+offset_bottom = 69.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.76, 0.79, 0.66, 1)
+theme_override_font_sizes/font_size = 16
+text = "场景预览"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="AllyStatus" type="Panel" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 50.0
+offset_top = -250.0
+offset_right = 322.0
+offset_bottom = -176.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("QuietPlate")
+
+[node name="NameLabel" type="Label" parent="AllyStatus"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 254.0
+offset_bottom = 37.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+text = "我方 · 待入场"
+
+[node name="StateLabel" type="Label" parent="AllyStatus"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 41.0
+offset_right = 254.0
+offset_bottom = 63.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.59, 0.7, 0.64, 1)
+theme_override_font_sizes/font_size = 14
+text = "生命  —      状态  —"
+
+[node name="EnemyStatus" type="Panel" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -322.0
+offset_top = -250.0
+offset_right = -50.0
+offset_bottom = -176.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("QuietPlate")
+
+[node name="NameLabel" type="Label" parent="EnemyStatus"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 254.0
+offset_bottom = 37.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+text = "敌方 · 待入场"
+horizontal_alignment = 2
+
+[node name="StateLabel" type="Label" parent="EnemyStatus"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 41.0
+offset_right = 254.0
+offset_bottom = 63.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.68, 0.65, 0.53, 1)
+theme_override_font_sizes/font_size = 14
+text = "生命  —      状态  —"
+horizontal_alignment = 2
+
+[node name="DrawPileButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 42.0
+offset_top = -114.0
+offset_right = 134.0
+offset_bottom = -42.0
+grow_vertical = 0
+focus_mode = 0
+disabled = true
+text = "—"
+
+[node name="EnergyDisplay" type="Control" parent="."]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 36.0
+offset_top = -246.0
+offset_right = 140.0
+offset_bottom = -142.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="EnergyDisplay"]
+layout_mode = 0
+offset_right = 104.0
+offset_bottom = 104.0
+mouse_filter = 2
+texture = ExtResource("energy_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Flow" type="TextureRect" parent="EnergyDisplay"]
+layout_mode = 0
+offset_right = 104.0
+offset_bottom = 104.0
+pivot_offset = Vector2(52, 52)
+mouse_filter = 2
+texture = ExtResource("energy_flow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EnergyCounter" type="Label" parent="EnergyDisplay"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 17.0
+offset_top = 19.0
+offset_right = 87.0
+offset_bottom = 85.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
+theme_override_constants/outline_size = 0
+theme_override_font_sizes/font_size = 46
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HandCaption" type="Label" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -160.0
+offset_top = -255.0
+offset_right = 160.0
+offset_bottom = -233.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.61, 0.69, 0.61, 0.9)
+theme_override_font_sizes/font_size = 13
+text = "手牌示意"
+horizontal_alignment = 1
+
+[node name="HandAnchor" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -132.0
+offset_bottom = -132.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+metadata/purpose = "手牌中心原点；接入 Rust 手牌布局后隐藏 PreviewHand。"
+
+[node name="PreviewHand" type="Control" parent="HandAnchor"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="AttackLeft" parent="HandAnchor/PreviewHand" instance=ExtResource("card")]
+layout_mode = 0
+offset_left = -220.0
+offset_top = 17.0
+offset_right = -220.0
+offset_bottom = 17.0
+rotation = -0.1
+scale = Vector2(0.48, 0.48)
+mouse_filter = 2
+
+[node name="TitleLabel" parent="HandAnchor/PreviewHand/AttackLeft/CardContainer"]
+mouse_filter = 2
+text = "山海 · 试锋"
+
+[node name="DescriptionLabel" parent="HandAnchor/PreviewHand/AttackLeft/CardContainer"]
+text = "[center]卡牌效果待配置[/center]"
+
+[node name="TypePlaque" parent="HandAnchor/PreviewHand/AttackLeft/CardContainer"]
+mouse_filter = 2
+
+[node name="TypeLabel" parent="HandAnchor/PreviewHand/AttackLeft/CardContainer/TypePlaque"]
+mouse_filter = 2
+text = "攻击"
+
+[node name="EnergyIcon" parent="HandAnchor/PreviewHand/AttackLeft/CardContainer"]
+visible = false
+
+[node name="EnergyLabel" parent="HandAnchor/PreviewHand/AttackLeft/CardContainer/EnergyIcon"]
+mouse_filter = 2
+text = "—"
+
+[node name="StarLabel" parent="HandAnchor/PreviewHand/AttackLeft/CardContainer/StarIcon"]
+mouse_filter = 2
+
+[node name="Label" parent="HandAnchor/PreviewHand/AttackLeft/CardContainer/Enchantment"]
+mouse_filter = 2
+
+[node name="EnchantmentVfxOverride" parent="HandAnchor/PreviewHand/AttackLeft/CardContainer"]
+mouse_filter = 2
+
+[node name="SkillLeft" parent="HandAnchor/PreviewHand" instance=ExtResource("card")]
+layout_mode = 0
+offset_left = -110.0
+offset_top = 4.0
+offset_right = -110.0
+offset_bottom = 4.0
+rotation = -0.05
+scale = Vector2(0.48, 0.48)
+mouse_filter = 2
+
+[node name="Frame" parent="HandAnchor/PreviewHand/SkillLeft/CardContainer"]
+texture = ExtResource("skill_frame")
+
+[node name="TitleBanner" parent="HandAnchor/PreviewHand/SkillLeft/CardContainer"]
+texture = ExtResource("skill_banner")
+
+[node name="TitleLabel" parent="HandAnchor/PreviewHand/SkillLeft/CardContainer"]
+mouse_filter = 2
+text = "山海 · 守心"
+
+[node name="DescriptionLabel" parent="HandAnchor/PreviewHand/SkillLeft/CardContainer"]
+text = "[center]卡牌效果待配置[/center]"
+
+[node name="TypePlaque" parent="HandAnchor/PreviewHand/SkillLeft/CardContainer"]
+mouse_filter = 2
+
+[node name="TypeLabel" parent="HandAnchor/PreviewHand/SkillLeft/CardContainer/TypePlaque"]
+mouse_filter = 2
+text = "技能"
+
+[node name="EnergyIcon" parent="HandAnchor/PreviewHand/SkillLeft/CardContainer"]
+visible = false
+
+[node name="EnergyLabel" parent="HandAnchor/PreviewHand/SkillLeft/CardContainer/EnergyIcon"]
+mouse_filter = 2
+text = "—"
+
+[node name="StarLabel" parent="HandAnchor/PreviewHand/SkillLeft/CardContainer/StarIcon"]
+mouse_filter = 2
+
+[node name="Label" parent="HandAnchor/PreviewHand/SkillLeft/CardContainer/Enchantment"]
+mouse_filter = 2
+
+[node name="EnchantmentVfxOverride" parent="HandAnchor/PreviewHand/SkillLeft/CardContainer"]
+mouse_filter = 2
+
+[node name="Rare" parent="HandAnchor/PreviewHand" instance=ExtResource("card")]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+rotation = 0
+scale = Vector2(0.48, 0.48)
+mouse_filter = 2
+
+[node name="Frame" parent="HandAnchor/PreviewHand/Rare/CardContainer"]
+texture = ExtResource("rare_frame")
+
+[node name="TitleBanner" parent="HandAnchor/PreviewHand/Rare/CardContainer"]
+texture = ExtResource("rare_banner")
+
+[node name="TitleLabel" parent="HandAnchor/PreviewHand/Rare/CardContainer"]
+mouse_filter = 2
+text = "山海 · 归藏"
+
+[node name="DescriptionLabel" parent="HandAnchor/PreviewHand/Rare/CardContainer"]
+text = "[center]卡牌效果待配置[/center]"
+
+[node name="TypePlaque" parent="HandAnchor/PreviewHand/Rare/CardContainer"]
+mouse_filter = 2
+
+[node name="TypeLabel" parent="HandAnchor/PreviewHand/Rare/CardContainer/TypePlaque"]
+mouse_filter = 2
+text = "能力"
+
+[node name="EnergyIcon" parent="HandAnchor/PreviewHand/Rare/CardContainer"]
+visible = false
+
+[node name="EnergyLabel" parent="HandAnchor/PreviewHand/Rare/CardContainer/EnergyIcon"]
+mouse_filter = 2
+text = "—"
+
+[node name="StarLabel" parent="HandAnchor/PreviewHand/Rare/CardContainer/StarIcon"]
+mouse_filter = 2
+
+[node name="Label" parent="HandAnchor/PreviewHand/Rare/CardContainer/Enchantment"]
+mouse_filter = 2
+
+[node name="EnchantmentVfxOverride" parent="HandAnchor/PreviewHand/Rare/CardContainer"]
+mouse_filter = 2
+
+[node name="SkillRight" parent="HandAnchor/PreviewHand" instance=ExtResource("card")]
+layout_mode = 0
+offset_left = 110.0
+offset_top = 4.0
+offset_right = 110.0
+offset_bottom = 4.0
+rotation = 0.05
+scale = Vector2(0.48, 0.48)
+mouse_filter = 2
+
+[node name="Frame" parent="HandAnchor/PreviewHand/SkillRight/CardContainer"]
+texture = ExtResource("skill_frame")
+
+[node name="TitleBanner" parent="HandAnchor/PreviewHand/SkillRight/CardContainer"]
+texture = ExtResource("skill_banner")
+
+[node name="TitleLabel" parent="HandAnchor/PreviewHand/SkillRight/CardContainer"]
+mouse_filter = 2
+text = "山海 · 守心"
+
+[node name="DescriptionLabel" parent="HandAnchor/PreviewHand/SkillRight/CardContainer"]
+text = "[center]卡牌效果待配置[/center]"
+
+[node name="TypePlaque" parent="HandAnchor/PreviewHand/SkillRight/CardContainer"]
+mouse_filter = 2
+
+[node name="TypeLabel" parent="HandAnchor/PreviewHand/SkillRight/CardContainer/TypePlaque"]
+mouse_filter = 2
+text = "技能"
+
+[node name="EnergyIcon" parent="HandAnchor/PreviewHand/SkillRight/CardContainer"]
+visible = false
+
+[node name="EnergyLabel" parent="HandAnchor/PreviewHand/SkillRight/CardContainer/EnergyIcon"]
+mouse_filter = 2
+text = "—"
+
+[node name="StarLabel" parent="HandAnchor/PreviewHand/SkillRight/CardContainer/StarIcon"]
+mouse_filter = 2
+
+[node name="Label" parent="HandAnchor/PreviewHand/SkillRight/CardContainer/Enchantment"]
+mouse_filter = 2
+
+[node name="EnchantmentVfxOverride" parent="HandAnchor/PreviewHand/SkillRight/CardContainer"]
+mouse_filter = 2
+
+[node name="AttackRight" parent="HandAnchor/PreviewHand" instance=ExtResource("card")]
+layout_mode = 0
+offset_left = 220.0
+offset_top = 17.0
+offset_right = 220.0
+offset_bottom = 17.0
+rotation = 0.1
+scale = Vector2(0.48, 0.48)
+mouse_filter = 2
+
+[node name="TitleLabel" parent="HandAnchor/PreviewHand/AttackRight/CardContainer"]
+mouse_filter = 2
+text = "山海 · 试锋"
+
+[node name="DescriptionLabel" parent="HandAnchor/PreviewHand/AttackRight/CardContainer"]
+text = "[center]卡牌效果待配置[/center]"
+
+[node name="TypePlaque" parent="HandAnchor/PreviewHand/AttackRight/CardContainer"]
+mouse_filter = 2
+
+[node name="TypeLabel" parent="HandAnchor/PreviewHand/AttackRight/CardContainer/TypePlaque"]
+mouse_filter = 2
+text = "攻击"
+
+[node name="EnergyIcon" parent="HandAnchor/PreviewHand/AttackRight/CardContainer"]
+visible = false
+
+[node name="EnergyLabel" parent="HandAnchor/PreviewHand/AttackRight/CardContainer/EnergyIcon"]
+mouse_filter = 2
+text = "—"
+
+[node name="StarLabel" parent="HandAnchor/PreviewHand/AttackRight/CardContainer/StarIcon"]
+mouse_filter = 2
+
+[node name="Label" parent="HandAnchor/PreviewHand/AttackRight/CardContainer/Enchantment"]
+mouse_filter = 2
+
+[node name="EnchantmentVfxOverride" parent="HandAnchor/PreviewHand/AttackRight/CardContainer"]
+mouse_filter = 2
+
+[node name="DiscardPileButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -136.0
+offset_top = -114.0
+offset_right = -44.0
+offset_bottom = -42.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+disabled = true
+text = "—"
+
+[node name="EndTurnButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -172.0
+offset_top = -222.0
+offset_right = -28.0
+offset_bottom = -166.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+disabled = true
+text = "结束回合"
+
+[node name="DragCardContainer" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+metadata/purpose = "拖拽牌的独立表现层，位于手牌与按钮之上。"
+
+[node name="TooltipContainer" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[editable path="HandAnchor/PreviewHand/AttackLeft"]
+
+[editable path="HandAnchor/PreviewHand/SkillLeft"]
+
+[editable path="HandAnchor/PreviewHand/Rare"]
+
+[editable path="HandAnchor/PreviewHand/SkillRight"]
+
+[editable path="HandAnchor/PreviewHand/AttackRight"]

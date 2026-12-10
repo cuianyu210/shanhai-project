@@ -1,0 +1,167 @@
+[gd_scene load_steps=7 format=3 uid="uid://tonykfh46fni"]
+
+[ext_resource type="PackedScene" path="res://scenes/backgrounds/tanggu_fusang.tscn" id="1_background"]
+[ext_resource type="PackedScene" path="res://scenes/combat/combat_ui.tscn" id="2_ui"]
+[ext_resource type="PackedScene" path="res://scenes/combat/radial_blur.tscn" id="3_blur"]
+[ext_resource type="PackedScene" path="res://scenes/ui/proceed_button.tscn" id="4_proceed"]
+[ext_resource type="PackedScene" path="res://scenes/ui/waiting_for_players.tscn" id="5_waiting"]
+[ext_resource type="PackedScene" path="res://scenes/combat/deployment_guide.tscn" id="6_guide"]
+
+[node name="Main" type="ShanhaiProject"]
+
+[node name="StageLayer" type="CanvasLayer" parent="."]
+layer = 0
+
+[node name="CombatRoom" type="Control" parent="StageLayer"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+metadata/design_size = Vector2(1600, 900)
+metadata/preview_only = true
+
+[node name="CombatSceneContainer" type="Control" parent="StageLayer/CombatRoom"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -800.0
+offset_top = -450.0
+offset_right = 800.0
+offset_bottom = 450.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(800, 450)
+mouse_filter = 2
+metadata/purpose = "固定 1600×900 的战场画布，居中扩展。震屏、缩放只作用于此节点，UI 保持稳定。"
+
+[node name="BgContainer" type="Control" parent="StageLayer/CombatRoom/CombatSceneContainer"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Background" parent="StageLayer/CombatRoom/CombatSceneContainer/BgContainer" instance=ExtResource("1_background")]
+position = Vector2(-800, -550)
+
+[node name="Foreground" parent="StageLayer/CombatRoom/CombatSceneContainer/BgContainer/Background"]
+z_index = 25
+
+[node name="NearMotes" parent="StageLayer/CombatRoom/CombatSceneContainer/BgContainer/Background"]
+z_index = 26
+
+[node name="BackCombatVfxContainer" type="Control" parent="StageLayer/CombatRoom/CombatSceneContainer"]
+unique_name_in_owner = true
+z_index = 10
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="AllyContainer" type="Control" parent="StageLayer/CombatRoom/CombatSceneContainer"]
+unique_name_in_owner = true
+z_index = 20
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = 200.0
+offset_right = -320.0
+offset_bottom = 200.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+metadata/purpose = "己方脚底原点 (480, 650)。角色使用局部坐标，正 Y 向下。PreviewGuide 可隐藏或删除。"
+
+[node name="PrimarySlot" type="Marker2D" parent="StageLayer/CombatRoom/CombatSceneContainer/AllyContainer"]
+unique_name_in_owner = true
+gizmo_extents = 32.0
+
+[node name="PreviewGuide" parent="StageLayer/CombatRoom/CombatSceneContainer/AllyContainer" instance=ExtResource("6_guide")]
+
+[node name="Caption" parent="StageLayer/CombatRoom/CombatSceneContainer/AllyContainer/PreviewGuide"]
+text = "己 方 阵 位"
+
+[node name="EnemyContainer" type="Control" parent="StageLayer/CombatRoom/CombatSceneContainer"]
+unique_name_in_owner = true
+z_index = 20
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 320.0
+offset_top = 200.0
+offset_right = 320.0
+offset_bottom = 200.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+metadata/purpose = "敌方脚底原点 (1120, 650)。后续多目标站位在此容器内扩展。"
+
+[node name="PrimarySlot" type="Marker2D" parent="StageLayer/CombatRoom/CombatSceneContainer/EnemyContainer"]
+gizmo_extents = 32.0
+
+[node name="PreviewGuide" parent="StageLayer/CombatRoom/CombatSceneContainer/EnemyContainer" instance=ExtResource("6_guide")]
+modulate = Color(1, 0.87, 0.72, 1)
+
+[node name="Caption" parent="StageLayer/CombatRoom/CombatSceneContainer/EnemyContainer/PreviewGuide"]
+text = "敌 方 阵 位"
+
+[node name="CombatVfxContainer" type="Control" parent="StageLayer/CombatRoom"]
+unique_name_in_owner = true
+z_index = 30
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="RadialBlur" parent="StageLayer/CombatRoom" instance=ExtResource("3_blur")]
+unique_name_in_owner = true
+visible = false
+z_index = 40
+layout_mode = 1
+
+[node name="CombatUi" parent="StageLayer/CombatRoom" instance=ExtResource("2_ui")]
+unique_name_in_owner = true
+z_index = 100
+layout_mode = 1
+
+[node name="ProceedButton" parent="StageLayer/CombatRoom" instance=ExtResource("4_proceed")]
+unique_name_in_owner = true
+visible = false
+z_index = 110
+layout_mode = 1
+
+[node name="WaitingForOtherPlayers" parent="StageLayer/CombatRoom" instance=ExtResource("5_waiting")]
+unique_name_in_owner = true
+visible = false
+z_index = 200
+layout_mode = 1
+
+[editable path="StageLayer/CombatRoom/CombatSceneContainer/BgContainer/Background"]
+[editable path="StageLayer/CombatRoom/CombatSceneContainer/AllyContainer/PreviewGuide"]
+[editable path="StageLayer/CombatRoom/CombatSceneContainer/EnemyContainer/PreviewGuide"]

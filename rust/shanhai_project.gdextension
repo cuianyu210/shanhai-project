@@ -1,0 +1,12 @@
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = "4.5"
+reloadable = true
+
+[libraries]
+windows.debug.x86_64 = "res://rust/target/debug/shanhai_project.dll"
+windows.release.x86_64 = "res://rust/target/release/shanhai_project.dll"
+linux.debug.x86_64 = "res://rust/target/debug/libshanhai_project.so"
+linux.release.x86_64 = "res://rust/target/release/libshanhai_project.so"
+macos.debug = "res://rust/target/debug/libshanhai_project.dylib"
+macos.release = "res://rust/target/release/libshanhai_project.dylib"

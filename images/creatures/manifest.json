@@ -1,0 +1,45 @@
+{
+  "zheng": {
+    "idle": 4,
+    "claw": 6,
+    "horn": 6,
+    "pounce": 8,
+    "sweep": 8,
+    "guard": 6,
+    "heal": 6,
+    "cry": 6,
+    "watch": 4,
+    "hit": 3,
+    "victory": 6,
+    "defeat": 8
+  },
+  "zheng_stage2": {
+    "idle": 6,
+    "claw": 8,
+    "horn": 8,
+    "pounce": 10,
+    "sweep": 10,
+    "guard": 8,
+    "heal": 8,
+    "cry": 8,
+    "watch": 6,
+    "hit": 4,
+    "victory": 8,
+    "defeat": 10
+  },
+  "jinwu": {
+    "idle": 4,
+    "idle2": 4,
+    "idle3": 4,
+    "pounce": 8,
+    "cry": 6,
+    "borrow": 8,
+    "flurry": 12,
+    "sunfire": 12,
+    "rest": 6,
+    "phase2": 8,
+    "phase3": 8,
+    "hit": 3,
+    "defeat": 10
+  }
+}

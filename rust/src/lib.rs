@@ -1,0 +1,651 @@
+use godot::classes::{INode2D, Node2D};
+use godot::prelude::*;
+
+mod card_view;
+pub mod cards;
+mod choice_ui;
+pub mod combat;
+pub mod combos;
+pub mod diagnostics;
+mod engine_logger;
+mod feedback_audio;
+mod guidance_ui;
+mod move_list_ui;
+mod pile_ui;
+mod presentation;
+mod status_ui;
+pub mod targeting;
+pub mod tutorial;
+use diagnostics::DiagnosticLog;
+use godot::classes::{Engine, InputEventKey, InputEventMouseButton, Logger, Os, ProjectSettings};
+use serde_json::json;
+
+struct ShanhaiProjectExtension;
+
+#[gdextension]
+unsafe impl ExtensionLibrary for ShanhaiProjectExtension {}
+
+#[derive(GodotClass)]
+#[class(base=Node2D)]
+struct ShanhaiProject {
+    base: Base<Node2D>,
+    battle: combat::DemoCombat,
+    view: Option<presentation::BattleView>,
+    log: Option<DiagnosticLog>,
+    engine_log: Option<Gd<Logger>>,
+    monitor_seconds: f64,
+    monitor_frames: u32,
+    max_frame_seconds: f64,
+    max_update_ms: f64,
+    slow_frames: u32,
+    last_viewport: Vector2,
+    io_warned: bool,
+    seed: u64,
+}
+
+#[godot_api]
+impl INode2D for ShanhaiProject {
+    fn init(base: Base<Node2D>) -> Self {
+        let seed = std::env::var("SHANHAI_SEED")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or_else(|| {
+                use std::sync::atomic::{AtomicU64, Ordering};
+                static SERIAL: AtomicU64 = AtomicU64::new(0);
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_nanos() as u64
+                    ^ (u64::from(std::process::id()) << 32)
+                    ^ SERIAL.fetch_add(1, Ordering::Relaxed)
+            });
+        Self {
+            base,
+            battle: combat::DemoCombat::new_tutorial(seed),
+            view: None,
+            log: None,
+            engine_log: None,
+            monitor_seconds: 0.0,
+            monitor_frames: 0,
+            max_frame_seconds: 0.0,
+            max_update_ms: 0.0,
+            slow_frames: 0,
+            last_viewport: Vector2::ZERO,
+            io_warned: false,
+            seed,
+        }
+    }
+
+    fn ready(&mut self) {
+        let project = std::env::var("SHANHAI_LOG_DIR").unwrap_or_else(|_| {
+            ProjectSettings::singleton()
+                .globalize_path("res://output/logs")
+                .to_string()
+        });
+        let fallback = ProjectSettings::singleton()
+            .globalize_path("user://diagnostics")
+            .to_string();
+        let metadata = json!({"engine":Engine::singleton().get_version_info().get("string").map(|v|v.to_string()),
+            "engine_executable":Os::singleton().get_executable_path().to_string(),"version":env!("CARGO_PKG_VERSION"),"api":"4.5","seed":self.seed,
+            "build_id":env!("SHANHAI_BUILD_ID"),
+            "test_harness":cfg!(feature="test-harness"),"os":std::env::consts::OS,"arch":std::env::consts::ARCH,
+            "preferred_log_root":project});
+        let result = DiagnosticLog::start(&project, metadata.clone()).or_else(|primary| {
+            let mut meta = metadata;
+            meta["primary_path_error"] = json!(primary.to_string());
+            DiagnosticLog::start(&fallback, meta)
+        });
+        match result {
+            Ok(log) => {
+                // Register the typed backtrace class before Godot dynamically supplies
+                // its first instance through the logger callback (gdext 0.5.6).
+                let _ = godot::classes::ScriptBacktrace::class_id();
+                let mut relay = engine_logger::DemoEngineLogger::new_gd();
+                relay.bind_mut().attach(log.clone());
+                let relay = relay.upcast::<Logger>();
+                Os::singleton().add_logger(&relay);
+                self.engine_log = Some(relay);
+                self.battle.enable_diagnostics(log.clone());
+                godot_print!("SHANHAI_LOG_DIR {}", log.directory().display());
+                self.log = Some(log);
+            }
+            Err(err) => godot_warn!("Diagnostic log unavailable; battle continues: {err}"),
+        }
+        let mut root = self.to_gd().upcast::<Node2D>();
+        self.view = Some(presentation::BattleView::new(&mut root));
+        if let Some(view) = &mut self.view {
+            view.enable_diagnostics(self.log.clone());
+        }
+        if let Some(log) = &self.log {
+            log.record(
+                "INFO",
+                "runtime.ready",
+                json!({"state":self.battle.diagnostic_state()}),
+            );
+        }
+        godot_print!("SHANHAI_DEMO_READY cards=20 input=mouse state=battle");
+    }
+
+    fn process(&mut self, delta: f64) {
+        let started = std::time::Instant::now();
+        let was_tutorial = self.battle.snapshot().tutorial.is_some();
+        if let Err(error) = self.battle.advance_time(delta as f32)
+            && let Some(log) = &self.log
+        {
+            log.record(
+                "ERROR",
+                "runtime.advance_failed",
+                json!({"error":error,"delta":format!("{delta:?}")}),
+            );
+        }
+        if let Some(view) = &mut self.view {
+            if was_tutorial && self.battle.snapshot().tutorial.is_none() {
+                view.reset_feedback();
+            }
+            view.update(&mut self.battle, delta as f32);
+        }
+        self.max_update_ms = self
+            .max_update_ms
+            .max(started.elapsed().as_secs_f64() * 1000.0);
+        self.monitor_seconds += delta.max(0.0);
+        self.monitor_frames += 1;
+        self.max_frame_seconds = self.max_frame_seconds.max(delta);
+        if delta > 0.1 {
+            self.slow_frames += 1;
+        }
+        let viewport = self.base().get_viewport_rect().size;
+        if viewport != self.last_viewport {
+            if let Some(log) = &self.log {
+                log.record(
+                    "INFO",
+                    "runtime.viewport_changed",
+                    json!({"size":[viewport.x,viewport.y]}),
+                );
+            }
+            self.last_viewport = viewport;
+        }
+        if self.monitor_seconds >= 1.0 {
+            if let Some(log) = &self.log {
+                let violations = diagnostics::snapshot_violations(&self.battle.snapshot());
+                if !violations.is_empty() {
+                    log.record(
+                        "ERROR",
+                        "audit.invariant_violation",
+                        json!({"violations":violations,"state":self.battle.diagnostic_state()}),
+                    );
+                }
+                log.record(if self.slow_frames>0{"WARN"}else{"INFO"},"runtime.heartbeat",json!({
+                    "frames":self.monitor_frames,"sample_seconds":self.monitor_seconds,"max_frame_ms":self.max_frame_seconds*1000.0,
+                    "max_update_ms":self.max_update_ms,"frames_over_100ms":self.slow_frames,"state":self.battle.diagnostic_state(),
+                    "presentation":self.view.as_ref().map(|v|v.diagnostic_state())}));
+                if !self.io_warned
+                    && let Some(error) = log.last_error()
+                {
+                    self.io_warned = true;
+                    godot_warn!("Diagnostic write failed: {error}");
+                }
+            }
+            self.monitor_seconds = 0.0;
+            self.monitor_frames = 0;
+            self.max_frame_seconds = 0.0;
+            self.max_update_ms = 0.0;
+            self.slow_frames = 0;
+        }
+    }
+    fn input(&mut self, event: Gd<godot::classes::InputEvent>) {
+        if let Ok(key) = event.clone().try_cast::<InputEventKey>()
+            && matches!(
+                key.get_keycode(),
+                godot::global::Key::ESCAPE | godot::global::Key::F1
+            )
+        {
+            if key.is_pressed() && !key.is_echo() {
+                if key.get_keycode() == godot::global::Key::F1 {
+                    self.on_move_list();
+                } else {
+                    self.on_settings();
+                }
+            }
+            if let Some(mut viewport) = self.base().get_viewport() {
+                viewport.set_input_as_handled();
+            }
+            return;
+        }
+        if let Some(view) = &mut self.view {
+            view.inspect_status_click(&event);
+        }
+        if let Some(log) = &self.log
+            && let Ok(button) = event.clone().try_cast::<InputEventMouseButton>()
+        {
+            let p = button.get_position();
+            log.record("INFO","input.raw_button",json!({"input_id":format!("{:?}",event.instance_id()),"button":button.get_button_index().ord(),"pressed":button.is_pressed(),"viewport_position":[p.x,p.y]}));
+        }
+    }
+    fn exit_tree(&mut self) {
+        if let Some(mut view) = self.view.take() {
+            // Shutdown must not restart idle animations or schedule fresh UI work.
+            view.stop_feedback();
+        }
+        if let Some(relay) = self.engine_log.take() {
+            Os::singleton().remove_logger(&relay);
+        }
+        if let Some(log) = &self.log {
+            log.finish("scene_exit", self.battle.diagnostic_state());
+        }
+    }
+    fn unhandled_input(&mut self, event: Gd<godot::classes::InputEvent>) {
+        if let Some(view) = &mut self.view {
+            view.input(event, &mut self.battle);
+        }
+    }
+    fn on_notification(&mut self, what: godot::classes::notify::CanvasItemNotification) {
+        use godot::classes::notify::CanvasItemNotification as Notice;
+        if matches!(
+            what,
+            Notice::WM_WINDOW_FOCUS_OUT | Notice::WM_WINDOW_FOCUS_IN | Notice::WM_CLOSE_REQUEST
+        ) && let Some(log) = &self.log
+        {
+            log.record(
+                "INFO",
+                "runtime.window_notification",
+                json!({"notification":format!("{what:?}"),"state":self.battle.diagnostic_state()}),
+            );
+        }
+        if what == godot::classes::notify::CanvasItemNotification::WM_WINDOW_FOCUS_OUT
+            && let Some(view) = &mut self.view
+        {
+            view.cancel();
+        }
+    }
+}
+
+#[godot_api]
+impl ShanhaiProject {
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_advance(&mut self, delta: f32) {
+        let was_tutorial = self.battle.snapshot().tutorial.is_some();
+        let _ = self.battle.advance_time(delta);
+        if let Some(view) = &mut self.view {
+            if was_tutorial && self.battle.snapshot().tutorial.is_none() {
+                view.reset_feedback();
+            }
+            view.update(&mut self.battle, delta);
+        }
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_snapshot(&self) -> VarDictionary {
+        let s = self.battle.snapshot();
+        let mut d = VarDictionary::new();
+        d.set(
+            "stage",
+            if s.stage == cards::GrowthStage::Two {
+                2
+            } else {
+                1
+            },
+        );
+        d.set("evolving", s.evolution_active);
+        d.set("evolution_ms", s.evolution_remaining_ms);
+        d.set("invulnerable", s.ally.status.invulnerable);
+        d.set("evolution_used", s.evolution_used);
+        d.set("hp", s.ally.health);
+        d.set("boss_hp", s.boss.health);
+        d.set("spirit", i64::from(s.ally.spirit));
+        d.set("available", s.available_energy);
+        d.set("reserved_energy", s.reserved_energy);
+        d.set("no_draw", s.ally.status.no_draw);
+        d.set("combo_used", s.combo_used);
+        d.set("ultimate", s.ultimate_active);
+        d.set("retain", s.ally.status.retain);
+        d.set("tutorial_finish_ms", s.tutorial_finish_ms);
+        d.set("exhausted", s.zones.exhausted.len() as i64);
+        for (name, ids) in [
+            ("draw_pile", &s.zones.draw_pile),
+            ("discard_pile", &s.zones.discard_pile),
+        ] {
+            let mut cards = Array::<VarDictionary>::new();
+            for id in ids {
+                let mut card = VarDictionary::new();
+                card.set("id", *id as i64);
+                card.set("kind", self.battle.card_kind(*id).unwrap() as i64);
+                cards.push(&card);
+            }
+            d.set(name, &cards);
+        }
+        d.set(
+            "choice_id",
+            s.pending_choice.as_ref().map(|c| c.id as i64).unwrap_or(-1),
+        );
+        let mut options = Array::<VarDictionary>::new();
+        if let Some(c) = &s.pending_choice {
+            for id in &c.candidates {
+                let mut o = VarDictionary::new();
+                o.set("id", *id as i64);
+                o.set("kind", self.battle.card_kind(*id).unwrap() as i64);
+                options.push(&o);
+            }
+        }
+        d.set("choices", &options);
+        d.set(
+            "tutorial_expected",
+            s.tutorial
+                .and_then(|t| t.expected_card())
+                .map(|k| k as i64)
+                .unwrap_or(-1),
+        );
+        d.set(
+            "tutorial_end",
+            s.tutorial.is_some_and(|t| t.end_turn_step()),
+        );
+        d.set("turn", i64::from(s.turn));
+        d.set("counter", s.boss.action_counter);
+        d.set("phase", s.boss.phase as i64);
+        d.set("move", s.boss.next_move as i64);
+        d.set("result", s.battle_result as i64);
+        d.set("combat_phase", s.phase as i64);
+        d.set("guard", s.ally.guard);
+        d.set("hunt", s.ally.status.hunt);
+        d.set("stun", s.boss.status.stun);
+        d.set("exposed", s.boss.status.exposed);
+        d.set("pending", s.pending_events as i64);
+        d.set("combo_count", s.combo_stack.len() as i64);
+        d.set(
+            "combo_prefix",
+            s.combo_stack
+                == [
+                    cards::CardKind::FierceClaw,
+                    cards::CardKind::RedClaw,
+                    cards::CardKind::HornCharge,
+                ][..s.combo_stack.len().min(3)],
+        );
+        d.set(
+            "tutorial",
+            s.tutorial.map(|t| i64::from(t.step)).unwrap_or(-1),
+        );
+        d.set("tutorial_playing", s.tutorial.is_some_and(|t| t.playing));
+        let mut hand = Array::<VarDictionary>::new();
+        for id in s.zones.hand {
+            let kind = self.battle.card_kind(id).unwrap();
+            let mut c = VarDictionary::new();
+            c.set("id", id as i64);
+            c.set("kind", kind as i64);
+            c.set("cost", kind.cost());
+            c.set("target", kind.target() as i64);
+            hand.push(&c);
+        }
+        d.set("hand", &hand);
+        d
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_play(&mut self, id: i64, target: i64) -> bool {
+        let target = match target {
+            0 => combat::Target::Ally,
+            1 => combat::Target::Boss,
+            _ => combat::Target::PlayArea,
+        };
+        self.battle.submit_card(id as u64, target).is_ok()
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_begin_card_drag(&mut self, id: i64) -> bool {
+        self.view
+            .as_mut()
+            .is_some_and(|view| view.begin_card_drag(id as u64, &self.battle))
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_cancel_card_drag(&mut self) {
+        if let Some(view) = &mut self.view {
+            view.test_cancel_drag();
+        }
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_hover_card(&mut self, id: i64, delta: f32) {
+        if let Some(view) = &mut self.view {
+            view.test_hover_update(&mut self.battle, id as u64, delta);
+        }
+    }
+
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_render_scenario(&mut self, boss_health: i32) {
+        self.battle = combat::DemoCombat::with_config(
+            42,
+            combat::DemoConfig {
+                ally_health: 600,
+                boss_health,
+                opening_counter: 99,
+            },
+        );
+        if let Some(log) = &self.log {
+            self.battle.enable_diagnostics(log.clone());
+        }
+        if let Some(view) = &mut self.view {
+            view.reset_feedback();
+        }
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_opening_for(&mut self, mode: i64) {
+        use cards::CardKind::*;
+        let kinds: &[cards::CardKind] = match mode {
+            4 => &[CoiledResolve, TailGuard, FierceClaw],
+            5 => &[StoneRend, StoneCry],
+            6 => &[HiddenClaw, ReadTheWind, BurnThought],
+            0 => &[
+                GatherEssence,
+                FierceClaw,
+                RedClaw,
+                FiveTailSweep,
+                HornCharge,
+            ],
+            1 => &[FindOpening, HiddenClaw, CoiledResolve],
+            2 => &[BurnThought, CoiledResolve],
+            _ => &[ReadTheWind, CoiledResolve],
+        };
+        self.battle = (0..100_000)
+            .map(|seed| {
+                combat::DemoCombat::with_config(
+                    seed,
+                    combat::DemoConfig {
+                        opening_counter: 99,
+                        ..Default::default()
+                    },
+                )
+            })
+            .find(|b| {
+                kinds.iter().all(|k| {
+                    b.snapshot()
+                        .zones
+                        .hand
+                        .iter()
+                        .any(|id| b.card_kind(*id) == Some(*k))
+                })
+            })
+            .unwrap();
+        if let Some(log) = &self.log {
+            self.battle.enable_diagnostics(log.clone());
+        }
+        if let Some(view) = &mut self.view {
+            view.reset_feedback();
+        }
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_evolved_opening_for(&mut self, mode: i64) {
+        use cards::CardKind::*;
+        let kinds: &[cards::CardKind] = match mode {
+            1 => &[CoiledResolve, TailGuard, FierceClaw],
+            2 => &[StoneRend, StoneCry, RedClaw],
+            _ => &[
+                GatherEssence,
+                FierceClaw,
+                RedClaw,
+                FiveTailSweep,
+                HornCharge,
+            ],
+        };
+        self.battle = (0..100_000)
+            .map(|seed| {
+                combat::DemoCombat::with_rules(
+                    seed,
+                    combat::DemoConfig {
+                        boss_health: 600,
+                        opening_counter: 99,
+                        ..Default::default()
+                    },
+                    combat::EncounterRules {
+                        starting_stage: cards::GrowthStage::Two,
+                        ..combat::EncounterRules::TRAINING
+                    },
+                )
+            })
+            .find(|b| {
+                kinds.iter().all(|k| {
+                    b.snapshot()
+                        .zones
+                        .hand
+                        .iter()
+                        .any(|id| b.card_kind(*id) == Some(*k))
+                })
+            })
+            .unwrap();
+        if let Some(log) = &self.log {
+            self.battle.enable_diagnostics(log.clone());
+        }
+        if let Some(view) = &mut self.view {
+            view.reset_feedback();
+        }
+    }
+    #[func]
+    fn on_choice_pick(&mut self, index: i64) {
+        if self.view.as_ref().is_some_and(|v| v.overlay_open()) {
+            return;
+        }
+        if let Some(v) = &mut self.view {
+            v.choice.pick(index as usize);
+        }
+    }
+    #[func]
+    fn on_choice_confirm(&mut self) {
+        if self.view.as_ref().is_some_and(|v| v.overlay_open()) {
+            return;
+        }
+        if let Some(v) = &self.view
+            && let Some((request, id)) = v.choice.selection()
+        {
+            let _ = self.battle.choose_card(request, id);
+        }
+    }
+    #[func]
+    fn on_move_list(&mut self) {
+        if let Some(v) = &mut self.view {
+            v.toggle_move_list(&self.battle);
+        }
+    }
+    #[func]
+    fn on_settings(&mut self) {
+        if let Some(v) = &mut self.view {
+            v.toggle_settings();
+        }
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_choose(&mut self, request: i64, id: i64) -> bool {
+        self.battle.choose_card(request as u64, id as u64).is_ok()
+    }
+    #[func]
+    fn on_draw_pile(&mut self) {
+        self.open_pile(pile_ui::PileKind::Draw);
+    }
+    #[func]
+    fn on_discard_pile(&mut self) {
+        self.open_pile(pile_ui::PileKind::Discard);
+    }
+    fn open_pile(&mut self, kind: pile_ui::PileKind) {
+        let s = self.battle.snapshot();
+        if s.battle_result != combat::BattleResult::InProgress
+            || s.choice_locked
+            || s.ultimate_active
+            || s.evolution_active
+            || s.tutorial.is_some()
+            || self.view.as_ref().is_some_and(|v| v.overlay_open())
+        {
+            return;
+        }
+        if let Some(v) = &mut self.view {
+            v.cancel();
+            v.piles.toggle(kind);
+            v.piles.update(&self.battle);
+        }
+    }
+    #[func]
+    fn on_pile_close(&mut self) {
+        if self.view.as_ref().is_some_and(|v| v.overlay_open()) {
+            return;
+        }
+        if let Some(v) = &mut self.view {
+            v.piles.close();
+        }
+    }
+    #[func]
+    fn on_audio_toggle(&mut self) {
+        if let Some(view) = &mut self.view {
+            view.toggle_audio();
+        }
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_skip_tutorial(&mut self) {
+        self.battle.start_formal_battle();
+        if let Some(v) = &mut self.view {
+            v.reset_feedback();
+        }
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_ui_state(&self) -> GString {
+        self.view
+            .as_ref()
+            .unwrap()
+            .diagnostic_state()
+            .to_string()
+            .as_str()
+            .into()
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_ui_submit(&mut self, id: i64, target: i64) {
+        let target = match target {
+            0 => combat::Target::Ally,
+            1 => combat::Target::Boss,
+            _ => combat::Target::PlayArea,
+        };
+        if let Some(v) = &mut self.view {
+            v.submit(&mut self.battle, id as u64, target);
+        }
+    }
+
+    #[func]
+    fn on_end_turn(&mut self) {
+        if self
+            .view
+            .as_ref()
+            .is_some_and(|v| v.piles.is_open() || v.overlay_open())
+        {
+            return;
+        }
+        if let Some(log) = &self.log {
+            log.record(
+                "INFO",
+                "input.end_turn_button",
+                json!({"turn":self.battle.snapshot().turn,"state":self.battle.diagnostic_state()}),
+            );
+        }
+        let _ = self.battle.end_turn(self.battle.snapshot().turn);
+    }
+}

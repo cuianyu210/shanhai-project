@@ -1,0 +1,178 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/cards/card.tscn" id="card"]
+[ext_resource type="Theme" path="res://themes/cards/default_card_theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://images/cards/default/preview_background.svg" id="background"]
+[ext_resource type="Texture2D" path="res://images/cards/default/frame_skill.svg" id="skill_frame"]
+[ext_resource type="Texture2D" path="res://images/cards/default/banner_skill.svg" id="skill_banner"]
+[ext_resource type="Texture2D" path="res://images/cards/default/frame_rare.svg" id="rare_frame"]
+[ext_resource type="Texture2D" path="res://images/cards/default/banner_rare.svg" id="rare_banner"]
+
+[node name="CardPreview" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("background")
+expand_mode = 1
+
+[node name="Layout" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -640.0
+offset_top = -400.0
+offset_right = 640.0
+offset_bottom = 400.0
+mouse_filter = 2
+
+[node name="Heading" type="Label" parent="Layout"]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 35.0
+offset_right = 1210.0
+offset_bottom = 86.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.87, 0.79, 0.63, 1)
+theme_override_font_sizes/font_size = 32
+text = "山 海  ·  卡 面"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Layout"]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 86.0
+offset_right = 1210.0
+offset_bottom = 115.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.57, 0.64, 0.59, 1)
+theme_override_font_sizes/font_size = 14
+text = "默认外观 / 三组配色"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="AttackCaption" type="Label" parent="Layout"]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 157.0
+offset_right = 400.0
+offset_bottom = 187.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.87, 0.79, 0.63, 1)
+theme_override_font_sizes/font_size = 15
+text = "01   /   朱 红 · 攻 击"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SkillCaption" type="Label" parent="Layout"]
+layout_mode = 0
+offset_left = 480.0
+offset_top = 157.0
+offset_right = 800.0
+offset_bottom = 187.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.87, 0.79, 0.63, 1)
+theme_override_font_sizes/font_size = 15
+text = "02   /   青 玉 · 技 能"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RareCaption" type="Label" parent="Layout"]
+layout_mode = 0
+offset_left = 880.0
+offset_top = 157.0
+offset_right = 1200.0
+offset_bottom = 187.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.87, 0.79, 0.63, 1)
+theme_override_font_sizes/font_size = 15
+text = "03   /   紫 金 · 稀 有"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Attack" parent="Layout" instance=ExtResource("card")]
+layout_mode = 0
+offset_left = 240.0
+offset_top = 435.0
+offset_right = 240.0
+offset_bottom = 435.0
+
+[node name="Skill" parent="Layout" instance=ExtResource("card")]
+layout_mode = 0
+offset_left = 640.0
+offset_top = 435.0
+offset_right = 640.0
+offset_bottom = 435.0
+
+[node name="Rare" parent="Layout" instance=ExtResource("card")]
+layout_mode = 0
+offset_left = 1040.0
+offset_top = 435.0
+offset_right = 1040.0
+offset_bottom = 435.0
+
+[node name="Frame" parent="Layout/Skill/CardContainer"]
+texture = ExtResource("skill_frame")
+
+[node name="TitleBanner" parent="Layout/Skill/CardContainer"]
+texture = ExtResource("skill_banner")
+
+[node name="TitleLabel" parent="Layout/Skill/CardContainer"]
+text = "山海 · 守心"
+
+[node name="DescriptionLabel" parent="Layout/Skill/CardContainer"]
+text = "[center]获得 [color=#376653][b]8[/b][/color] 点格挡。\n\n心如止水，静守山关。[/center]"
+
+[node name="TypeLabel" parent="Layout/Skill/CardContainer/TypePlaque"]
+text = "技能"
+
+[node name="Frame" parent="Layout/Rare/CardContainer"]
+texture = ExtResource("rare_frame")
+
+[node name="TitleBanner" parent="Layout/Rare/CardContainer"]
+texture = ExtResource("rare_banner")
+
+[node name="TitleLabel" parent="Layout/Rare/CardContainer"]
+text = "山海 · 归藏"
+
+[node name="DescriptionLabel" parent="Layout/Rare/CardContainer"]
+text = "[center]抽 [color=#755780][b]2[/b][/color] 张牌。\n获得 [color=#755780][b]1[/b][/color] 点能量。\n\n万象归藏，灵机自生。[/center]"
+
+[node name="TypeLabel" parent="Layout/Rare/CardContainer/TypePlaque"]
+text = "能力"
+
+[node name="EnergyLabel" parent="Layout/Rare/CardContainer/EnergyIcon"]
+text = "2"
+
+[node name="Footer" type="Label" parent="Layout"]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 715.0
+offset_right = 1210.0
+offset_bottom = 748.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.64, 0.64, 0.52, 1)
+theme_override_font_sizes/font_size = 15
+text = "山海初行  ·  默认卡面"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[editable path="Layout/Skill"]
+
+[editable path="Layout/Rare"]

@@ -1,0 +1,560 @@
+[gd_scene format=3 uid="uid://ewa1gwt3sc0o"]
+
+[ext_resource type="Texture2D" uid="uid://c6k1mkh232bcv" path="res://images/cards/default/banner_rare.svg" id="ancient_banner"]
+[ext_resource type="Texture2D" uid="uid://i68ldxpuyvdm" path="res://images/cards/default/banner_attack.svg" id="banner"]
+[ext_resource type="Texture2D" uid="uid://dt6c17powbcsw" path="res://images/cards/default/enchantment_tab.svg" id="enchantment"]
+[ext_resource type="Texture2D" uid="uid://bwhbjsgumhvmr" path="res://images/cards/default/enchantment_icon.svg" id="enchantment_icon"]
+[ext_resource type="Texture2D" path="res://images/status/energy_orb.svg" id="energy"]
+[ext_resource type="Texture2D" uid="uid://esw8rvo8c50s" path="res://images/cards/default/frame_attack.svg" id="frame"]
+[ext_resource type="Texture2D" uid="uid://dxwcq7utnc3y0" path="res://images/cards/default/highlight.svg" id="highlight"]
+[ext_resource type="Texture2D" uid="uid://bj20yxg3338t5" path="res://images/cards/default/lock.svg" id="lock"]
+[ext_resource type="Texture2D" uid="uid://b0t4d3mq6yygw" path="res://images/cards/default/type_plaque.svg" id="plaque"]
+[ext_resource type="Texture2D" uid="uid://dypkcgreurmc1" path="res://images/cards/default/portrait_default.svg" id="portrait"]
+[ext_resource type="Texture2D" uid="uid://ga8ygy1xivyu" path="res://images/cards/default/portrait_border.svg" id="portrait_border"]
+[ext_resource type="Texture2D" uid="uid://b6ux8pp0o3wp6" path="res://images/cards/default/shadow.svg" id="shadow"]
+[ext_resource type="Texture2D" uid="uid://crl2h6vitwssy" path="res://images/cards/default/star.svg" id="star"]
+[ext_resource type="Theme" path="res://themes/cards/default_card_theme.tres" id="theme"]
+[ext_resource type="Texture2D" uid="uid://dqoce4hjtkxkg" path="res://images/cards/default/unplayable.svg" id="unplayable"]
+[ext_resource type="Texture2D" path="res://images/cards/default/playable_glow.svg" id="playable_glow"]
+
+[node name="Card" type="Control" unique_id=339197240]
+layout_mode = 3
+anchors_preset = 0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("theme")
+metadata/_edit_group_ = true
+metadata/_edit_lock_ = true
+
+[node name="CardContainer" type="Control" parent="." unique_id=2146640428]
+unique_name_in_owner = true
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="Shadow" type="TextureRect" parent="CardContainer" unique_id=1482889584]
+layout_mode = 0
+offset_left = -160.0
+offset_top = -219.0
+offset_right = 180.0
+offset_bottom = 243.0
+pivot_offset = Vector2(150, 211)
+mouse_filter = 2
+texture = ExtResource("shadow")
+expand_mode = 4
+stretch_mode = 5
+
+[node name="PlayableGlow" type="TextureRect" parent="CardContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -174.0
+offset_top = -235.0
+offset_right = 174.0
+offset_bottom = 235.0
+mouse_filter = 2
+texture = ExtResource("playable_glow")
+expand_mode = 4
+stretch_mode = 5
+
+[node name="Highlight" type="TextureRect" parent="CardContainer" unique_id=2144004826]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -162.0
+offset_top = -223.0
+offset_right = 162.0
+offset_bottom = 223.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(150, 211)
+mouse_filter = 2
+texture = ExtResource("highlight")
+expand_mode = 4
+stretch_mode = 5
+
+[node name="PortraitCanvasGroup" type="CanvasGroup" parent="CardContainer" unique_id=136036494]
+unique_name_in_owner = true
+fit_margin = 1.0
+clear_margin = 1.0
+
+[node name="Portrait" type="TextureRect" parent="CardContainer/PortraitCanvasGroup" unique_id=1209533217]
+unique_name_in_owner = true
+offset_left = -125.0
+offset_top = -168.0
+offset_right = 125.0
+offset_bottom = 22.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(125, 95)
+mouse_filter = 2
+texture = ExtResource("portrait")
+expand_mode = 2
+stretch_mode = 5
+
+[node name="AncientPortrait" type="TextureRect" parent="CardContainer/PortraitCanvasGroup" unique_id=9518470]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -153.0
+offset_top = -215.0
+offset_right = 445.0
+offset_bottom = 627.0
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(0.5, 0.5)
+mouse_filter = 2
+expand_mode = 1
+
+[node name="AncientBorderGlassOverlay" type="TextureRect" parent="CardContainer" unique_id=1950307589]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -148.46497
+offset_top = -210.71002
+offset_right = 442.08002
+offset_bottom = 621.3
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(0.5, 0.5)
+mouse_filter = 2
+expand_mode = 1
+
+[node name="AncientBorder" type="TextureRect" parent="CardContainer" unique_id=1241331342]
+unique_name_in_owner = true
+visible = false
+modulate = Color(1, 0.9776916, 0.9058309, 0.50200003)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -154.0
+offset_top = -223.0
+offset_right = 152.0
+offset_bottom = 217.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(150, 211)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AncientTextBg" type="TextureRect" parent="CardContainer" unique_id=466741135]
+unique_name_in_owner = true
+visible = false
+modulate = Color(0, 0, 0, 0.66)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -133.0
+offset_top = -22.0
+offset_right = 131.0
+offset_bottom = 181.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lock" type="TextureRect" parent="CardContainer" unique_id=899409834]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -125.0
+offset_top = -175.0
+offset_right = 125.0
+offset_bottom = 15.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(125, 95)
+mouse_filter = 2
+texture = ExtResource("lock")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Frame" type="TextureRect" parent="CardContainer" unique_id=839624900]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -211.0
+offset_right = 150.0
+offset_bottom = 211.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(150, 211)
+mouse_filter = 2
+texture = ExtResource("frame")
+expand_mode = 4
+stretch_mode = 5
+
+[node name="DescriptionLabel" type="RichTextLabel" parent="CardContainer" unique_id=1824714388]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -122.0
+offset_top = 39.0
+offset_right = 121.0
+offset_bottom = 186.0
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.25, 0.2, 0.15, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
+theme_override_constants/line_separation = 8
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 0
+theme_override_font_sizes/normal_font_size = 19
+theme_override_font_sizes/bold_font_size = 19
+theme_override_font_sizes/bold_italics_font_size = 19
+theme_override_font_sizes/italics_font_size = 19
+theme_override_font_sizes/mono_font_size = 19
+bbcode_enabled = true
+text = "[center]造成 [color=#963e30][b]6[/b][/color] 点伤害。
+
+山海初行，试剑问锋。[/center]"
+scroll_active = false
+vertical_alignment = 1
+
+[node name="PortraitBorder" type="TextureRect" parent="CardContainer" unique_id=1593036419]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -128.0
+offset_top = -171.0
+offset_right = 128.0
+offset_bottom = 25.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(128, 98)
+mouse_filter = 2
+texture = ExtResource("portrait_border")
+expand_mode = 2
+stretch_mode = 5
+
+[node name="OverlayContainer" type="Control" parent="CardContainer" unique_id=1682736662]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TitleBanner" type="TextureRect" parent="CardContainer" unique_id=1397575185]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -163.0
+offset_top = -207.0
+offset_right = 164.0
+offset_bottom = -124.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("banner")
+expand_mode = 1
+
+[node name="AncientBanner" type="TextureRect" parent="CardContainer" unique_id=344984256]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -163.0
+offset_top = -207.0
+offset_right = 164.0
+offset_bottom = -124.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("ancient_banner")
+expand_mode = 1
+
+[node name="Fire" type="AnimatedSprite2D" parent="CardContainer/AncientBanner" unique_id=1740542420]
+position = Vector2(164, -10)
+scale = Vector2(0.6, 0.6)
+
+[node name="TitleLabel" type="Label" parent="CardContainer" unique_id=305938535]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -105.0
+offset_top = -198.0
+offset_right = 105.0
+offset_bottom = -154.0
+theme_type_variation = &"CardTitle"
+theme_override_colors/font_color = Color(1, 0.964706, 0.886275, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
+theme_override_colors/font_outline_color = Color(0.2, 0.1, 0.08, 0.8)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 0
+theme_override_constants/shadow_outline_size = 0
+theme_override_font_sizes/font_size = 28
+text = "山海 · 试锋"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TypePlaque" type="NinePatchRect" parent="CardContainer" unique_id=822660852]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -45.0
+offset_top = 1.0
+offset_right = 45.0
+offset_bottom = 38.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("plaque")
+patch_margin_left = 13
+patch_margin_right = 12
+
+[node name="TypeLabel" type="Label" parent="CardContainer/TypePlaque" unique_id=1057209060]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -35.0
+offset_top = -14.0
+offset_right = 35.0
+offset_bottom = 14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.28, 0.19, 0.13, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/outline_size = 0
+theme_override_constants/shadow_outline_size = 0
+theme_override_font_sizes/font_size = 16
+text = "攻击"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CardVfxContainer" type="Control" parent="CardContainer" unique_id=694203520]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="EnergyIcon" type="TextureRect" parent="CardContainer" unique_id=751858097]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -166.0
+offset_top = -227.0
+offset_right = -102.0
+offset_bottom = -163.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(32, 32)
+mouse_filter = 2
+texture = ExtResource("energy")
+expand_mode = 2
+stretch_mode = 5
+
+[node name="EnergyLabel" type="Label" parent="CardContainer/EnergyIcon" unique_id=1358570643]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -23.0
+offset_top = -26.0
+offset_right = 23.0
+offset_bottom = 30.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(23, 28)
+theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.188235)
+theme_override_colors/font_outline_color = Color(0.3, 0.12, 0.1, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 3
+theme_override_constants/shadow_outline_size = 0
+theme_override_font_sizes/font_size = 32
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="UnplayableEnergyIcon" type="TextureRect" parent="CardContainer/EnergyIcon" unique_id=1847978585]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 56.0
+offset_bottom = 56.0
+mouse_filter = 2
+texture = ExtResource("unplayable")
+expand_mode = 1
+
+[node name="StarIcon" type="TextureRect" parent="CardContainer" unique_id=1471534598]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -186.0
+offset_top = -189.0
+offset_right = -128.0
+offset_bottom = -131.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(29, 29)
+mouse_filter = 2
+texture = ExtResource("star")
+expand_mode = 2
+stretch_mode = 5
+
+[node name="StarLabel" type="Label" parent="CardContainer/StarIcon" unique_id=2020808064]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -14.0
+offset_top = -20.0
+offset_right = 14.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.964706, 0.886275, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.188235)
+theme_override_colors/font_outline_color = Color(0.1008, 0.3668, 0.42, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 2
+theme_override_constants/shadow_outline_size = 0
+theme_override_font_sizes/font_size = 22
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="UnplayableStarIcon" type="TextureRect" parent="CardContainer/StarIcon" unique_id=308467074]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = 53.0
+offset_bottom = 53.0
+mouse_filter = 2
+texture = ExtResource("unplayable")
+expand_mode = 1
+
+[node name="Enchantment" type="TextureRect" parent="CardContainer" unique_id=2026610985]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = -166.0
+offset_top = -116.0
+offset_right = -94.0
+offset_bottom = -62.0
+mouse_filter = 2
+texture = ExtResource("enchantment")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Icon" type="TextureRect" parent="CardContainer/Enchantment" unique_id=949771386]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 9.0
+offset_right = 49.0
+offset_bottom = 44.0
+mouse_filter = 2
+texture = ExtResource("enchantment_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CardContainer/Enchantment" unique_id=1208756586]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 27.0
+offset_right = 66.0
+offset_bottom = 53.0
+pivot_offset = Vector2(20, 13)
+theme_override_colors/font_color = Color(1, 0.964706, 0.886275, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.25098)
+theme_override_colors/font_outline_color = Color(0.0341, 0.05687, 0.11, 1)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_constants/outline_size = 2
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="EnchantmentVfxOverride" type="TextureRect" parent="CardContainer" unique_id=1234336428]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = -202.0
+offset_top = -142.0
+offset_right = -58.0
+offset_bottom = -34.0
+
+[node name="CardSparkles" type="Node2D" parent="CardContainer" unique_id=74568069]
+visible = false

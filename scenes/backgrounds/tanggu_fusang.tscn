@@ -1,0 +1,239 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Texture2D" path="res://images/backgrounds/tanggu/01_sky.svg" id="1"]
+[ext_resource type="Texture2D" path="res://images/backgrounds/tanggu/02_mountains.svg" id="2"]
+[ext_resource type="Texture2D" path="res://images/backgrounds/tanggu/03_water.svg" id="3"]
+[ext_resource type="Texture2D" path="res://images/backgrounds/tanggu/04_fusang.svg" id="4"]
+[ext_resource type="Texture2D" path="res://images/backgrounds/tanggu/05_shore.svg" id="5"]
+[ext_resource type="Texture2D" path="res://images/backgrounds/tanggu/06_ground.svg" id="6"]
+[ext_resource type="Texture2D" path="res://images/backgrounds/tanggu/07_foliage.svg" id="7"]
+[ext_resource type="Texture2D" path="res://images/backgrounds/tanggu/mist.svg" id="8"]
+[ext_resource type="Texture2D" path="res://images/backgrounds/tanggu/sun.svg" id="9"]
+[ext_resource type="Texture2D" path="res://images/backgrounds/tanggu/motes.svg" id="10"]
+
+[sub_resource type="Animation" id="Reset"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SeaMist/Drift:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Fusang/Sunlight:modulate")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 1)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("NearMotes/Float:position")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, 0)]
+}
+
+[sub_resource type="Animation" id="Ambient"]
+resource_name = "Ambient"
+length = 24.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SeaMist/Drift:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0,6,12,18,24),
+"transitions": PackedFloat32Array(1,1,1,1,1),
+"update": 0,
+"values": [Vector2(0, 0), Vector2(30, -3), Vector2(0, -6), Vector2(-30, -3), Vector2(0, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Fusang/Sunlight:modulate")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0,6,12,18,24),
+"transitions": PackedFloat32Array(1,1,1,1,1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 0.97, 0.9, 1), Color(1, 1, 1, 1), Color(1, 0.97, 0.9, 1), Color(1, 1, 1, 1)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("NearMotes/Float:position")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0,6,12,18,24),
+"transitions": PackedFloat32Array(1,1,1,1,1),
+"update": 0,
+"values": [Vector2(0, 0), Vector2(-9, -12), Vector2(-18, -6), Vector2(-9, 6), Vector2(0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="Library"]
+_data = {
+&"Ambient": SubResource("Ambient"),
+&"RESET": SubResource("Reset")
+}
+
+[node name="TangguFusangBackground" type="Node2D"]
+texture_filter = 2
+metadata/design_size = Vector2(1600, 900)
+metadata/ground_surface_y = 750.0
+metadata/open_arena = Rect2(360, 510, 760, 240)
+metadata/legend = "《山海经·海外东经》：汤谷扶桑，九日居下枝，一日居上枝。"
+
+[node name="Sky" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.06, 1)
+
+[node name="Artwork" type="Sprite2D" parent="Sky"]
+position = Vector2(-640, -360)
+texture = ExtResource("1")
+centered = false
+
+[node name="DistantMountains" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.16, 1)
+
+[node name="Artwork" type="Sprite2D" parent="DistantMountains"]
+position = Vector2(-640, -360)
+texture = ExtResource("2")
+centered = false
+
+[node name="Water" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.28, 1)
+
+[node name="Artwork" type="Sprite2D" parent="Water"]
+position = Vector2(-640, -360)
+texture = ExtResource("3")
+centered = false
+
+[node name="Fusang" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.48, 1)
+
+[node name="Artwork" type="Sprite2D" parent="Fusang"]
+position = Vector2(-640, -360)
+texture = ExtResource("4")
+centered = false
+
+[node name="Sunlight" type="Node2D" parent="Fusang"]
+
+[node name="UpperSun" type="Sprite2D" parent="Fusang/Sunlight"]
+position = Vector2(1212, 164)
+scale = Vector2(1.05, 1.05)
+texture = ExtResource("9")
+
+[node name="LowerSun01" type="Sprite2D" parent="Fusang/Sunlight"]
+position = Vector2(985, 310)
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("9")
+
+[node name="LowerSun02" type="Sprite2D" parent="Fusang/Sunlight"]
+position = Vector2(1070, 340)
+scale = Vector2(0.38, 0.38)
+texture = ExtResource("9")
+
+[node name="LowerSun03" type="Sprite2D" parent="Fusang/Sunlight"]
+position = Vector2(1140, 380)
+scale = Vector2(0.36, 0.36)
+texture = ExtResource("9")
+
+[node name="LowerSun04" type="Sprite2D" parent="Fusang/Sunlight"]
+position = Vector2(1230, 330)
+scale = Vector2(0.43, 0.43)
+texture = ExtResource("9")
+
+[node name="LowerSun05" type="Sprite2D" parent="Fusang/Sunlight"]
+position = Vector2(1360, 310)
+scale = Vector2(0.39, 0.39)
+texture = ExtResource("9")
+
+[node name="LowerSun06" type="Sprite2D" parent="Fusang/Sunlight"]
+position = Vector2(1470, 290)
+scale = Vector2(0.42, 0.42)
+texture = ExtResource("9")
+
+[node name="LowerSun07" type="Sprite2D" parent="Fusang/Sunlight"]
+position = Vector2(1550, 370)
+scale = Vector2(0.36, 0.36)
+texture = ExtResource("9")
+
+[node name="LowerSun08" type="Sprite2D" parent="Fusang/Sunlight"]
+position = Vector2(1430, 430)
+scale = Vector2(0.38, 0.38)
+texture = ExtResource("9")
+
+[node name="LowerSun09" type="Sprite2D" parent="Fusang/Sunlight"]
+position = Vector2(1310, 455)
+scale = Vector2(0.37, 0.37)
+texture = ExtResource("9")
+
+[node name="SeaMist" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.55, 1)
+
+[node name="Drift" type="Node2D" parent="SeaMist"]
+
+[node name="Artwork" type="Sprite2D" parent="SeaMist/Drift"]
+position = Vector2(-640, -360)
+texture = ExtResource("8")
+centered = false
+
+[node name="Shore" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.72, 1)
+
+[node name="Artwork" type="Sprite2D" parent="Shore"]
+position = Vector2(-640, -360)
+texture = ExtResource("5")
+centered = false
+
+[node name="Ground" type="Node2D" parent="."]
+
+[node name="Artwork" type="Sprite2D" parent="Ground"]
+position = Vector2(-640, -360)
+texture = ExtResource("6")
+centered = false
+
+[node name="Foreground" type="Parallax2D" parent="."]
+scroll_scale = Vector2(1.12, 1)
+
+[node name="Artwork" type="Sprite2D" parent="Foreground"]
+position = Vector2(-640, -360)
+texture = ExtResource("7")
+centered = false
+
+[node name="NearMotes" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.8, 1)
+
+[node name="Float" type="Node2D" parent="NearMotes"]
+
+[node name="Artwork" type="Sprite2D" parent="NearMotes/Float"]
+position = Vector2(-640, -360)
+texture = ExtResource("10")
+centered = false
+
+[node name="AmbientAnimation" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("Library")
+}
+autoplay = "Ambient"

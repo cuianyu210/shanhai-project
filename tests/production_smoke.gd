@@ -1,0 +1,40 @@
+extends SceneTree
+func _initialize():
+    call_deferred("verify")
+func verify():
+    var main=load("res://Main.tscn").instantiate()
+    root.add_child(main)
+    assert(not main.has_method("test_play"), "Production DLL must not expose test controls")
+    assert(not main.has_method("test_advance"))
+    assert(not main.has_method("test_begin_card_drag"))
+    assert(not main.has_method("test_cancel_card_drag"))
+    assert(not main.has_method("test_hover_card"))
+    assert(not main.has_method("test_evolved_opening_for"))
+    assert(not main.has_method("on_exhaust_pile"))
+    assert(not main.has_method("on_pile_previous"))
+    assert(not main.has_method("on_pile_next"))
+    assert(not main.has_method("on_choice_previous"))
+    assert(not main.has_method("on_choice_next"))
+    assert(not main.get_node("StageLayer/CombatRoom/CombatSceneContainer").has_node("ExhaustPileButton"))
+    for _i in range(3): await process_frame
+    var ui=main.get_node("StageLayer/CombatRoom/CombatUi")
+    assert(not ui.get_node("EnergyDisplay").has_node("Caption"))
+    assert(ui.get_node("EnergyDisplay/EnergyCounter").text=="3")
+    assert(ui.get_node("HandAnchor").get_child_count()>=6)
+    assert(ui.get_node("EndTurnButton").text=="结束回合")
+    assert(ui.get_node("EndTurnButton").disabled)
+    assert(not ui.get_node("PhasePanel").visible)
+    assert(not ui.get_node("HandCaption").visible)
+    assert(not main.has_method("test_ui_submit"))
+    assert(not main.has_method("test_ui_state"))
+    assert(not main.get_node("StageLayer/CombatRoom/CombatSceneContainer").has_node("TutorialActions"))
+    for method in ["on_practice_combo","on_practice_ultimate","on_tutorial_skip","on_motion_toggle"]:
+        assert(not main.has_method(method))
+    assert(not main.get_node("StageLayer/CombatRoom/CombatSceneContainer/DebugPlayArea").visible)
+    assert(main.get_node("StageLayer/CombatRoom/CombatSceneContainer/zheng/Animator").is_playing())
+    assert(main.get_node("StageLayer/CombatRoom/CombatSceneContainer/jinwu/Animator").is_playing())
+    print("PRODUCTION_SMOKE_PASS no_test_controls=true")
+    main.queue_free()
+    await process_frame
+    await create_timer(0.1).timeout
+    quit()

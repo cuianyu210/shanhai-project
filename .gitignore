@@ -1,0 +1,23 @@
+# Godot import caches and local build output.
+.godot/
+/android/
+/rust/target/
+
+# Local editor state and generated previews/logs.
+/.idea/
+/Saved/
+/output/
+/tools/__pycache__/
+
+# Local AI-agent instructions, brainstorming handoff, prompts and skill archive.
+/AGENTS.md
+/docs/archive/BRAINSTORM_HANDOFF.md
+/tools/app_icon_prompt.txt
+/Humanizer-zh-main.zip
+
+# Rebuildable exports, Python caches and external reference packages.
+/export/
+**/__pycache__/
+*.py[cod]
+/*forai/
+/card_game_core.zip

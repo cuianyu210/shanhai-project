@@ -1,0 +1,263 @@
+[gd_scene format=3]
+[ext_resource type="Texture2D" path="res://images/creatures/jinwu/idle.png" id="idle"]
+[ext_resource type="Texture2D" path="res://images/creatures/jinwu/idle2.png" id="idle2"]
+[ext_resource type="Texture2D" path="res://images/creatures/jinwu/idle3.png" id="idle3"]
+[ext_resource type="Texture2D" path="res://images/creatures/jinwu/pounce.png" id="pounce"]
+[ext_resource type="Texture2D" path="res://images/creatures/jinwu/cry.png" id="cry"]
+[ext_resource type="Texture2D" path="res://images/creatures/jinwu/borrow.png" id="borrow"]
+[ext_resource type="Texture2D" path="res://images/creatures/jinwu/flurry.png" id="flurry"]
+[ext_resource type="Texture2D" path="res://images/creatures/jinwu/sunfire.png" id="sunfire"]
+[ext_resource type="Texture2D" path="res://images/creatures/jinwu/rest.png" id="rest"]
+[ext_resource type="Texture2D" path="res://images/creatures/jinwu/phase2.png" id="phase2"]
+[ext_resource type="Texture2D" path="res://images/creatures/jinwu/phase3.png" id="phase3"]
+[ext_resource type="Texture2D" path="res://images/creatures/jinwu/hit.png" id="hit"]
+[ext_resource type="Texture2D" path="res://images/creatures/jinwu/defeat.png" id="defeat"]
+
+[sub_resource type="Animation" id="anim_idle"]
+resource_name = "idle"
+length = 0.5
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/path = NodePath("Sprite:texture")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [ExtResource("idle")]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite:vframes")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [1]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite:frame")
+tracks/2/interp = 0
+tracks/2/keys = {"times": PackedFloat32Array(0, 0.13, 0.25, 0.38), "transitions": PackedFloat32Array(1, 1, 1, 1), "update": 1, "values": [0, 1, 2, 3]}
+
+[sub_resource type="Animation" id="anim_idle2"]
+resource_name = "idle2"
+length = 0.5
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/path = NodePath("Sprite:texture")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [ExtResource("idle2")]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite:vframes")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [1]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite:frame")
+tracks/2/interp = 0
+tracks/2/keys = {"times": PackedFloat32Array(0, 0.13, 0.25, 0.38), "transitions": PackedFloat32Array(1, 1, 1, 1), "update": 1, "values": [0, 1, 2, 3]}
+
+[sub_resource type="Animation" id="anim_idle3"]
+resource_name = "idle3"
+length = 0.5
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/path = NodePath("Sprite:texture")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [ExtResource("idle3")]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite:vframes")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [1]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite:frame")
+tracks/2/interp = 0
+tracks/2/keys = {"times": PackedFloat32Array(0, 0.13, 0.25, 0.38), "transitions": PackedFloat32Array(1, 1, 1, 1), "update": 1, "values": [0, 1, 2, 3]}
+
+[sub_resource type="Animation" id="anim_pounce"]
+resource_name = "pounce"
+length = 0.6666666666666666
+loop_mode = 0
+tracks/0/type = "value"
+tracks/0/path = NodePath("Sprite:texture")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [ExtResource("pounce")]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite:vframes")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [2]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite:frame")
+tracks/2/interp = 0
+tracks/2/keys = {"times": PackedFloat32Array(0, 0.08, 0.17, 0.25, 0.33, 0.42, 0.5, 0.58), "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1), "update": 1, "values": [0, 1, 2, 3, 4, 5, 6, 7]}
+
+[sub_resource type="Animation" id="anim_cry"]
+resource_name = "cry"
+length = 0.5
+loop_mode = 0
+tracks/0/type = "value"
+tracks/0/path = NodePath("Sprite:texture")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [ExtResource("cry")]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite:vframes")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [2]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite:frame")
+tracks/2/interp = 0
+tracks/2/keys = {"times": PackedFloat32Array(0, 0.08, 0.17, 0.25, 0.33, 0.42), "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1), "update": 1, "values": [0, 1, 2, 3, 4, 5]}
+
+[sub_resource type="Animation" id="anim_borrow"]
+resource_name = "borrow"
+length = 0.6666666666666666
+loop_mode = 0
+tracks/0/type = "value"
+tracks/0/path = NodePath("Sprite:texture")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [ExtResource("borrow")]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite:vframes")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [2]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite:frame")
+tracks/2/interp = 0
+tracks/2/keys = {"times": PackedFloat32Array(0, 0.08, 0.17, 0.25, 0.33, 0.42, 0.5, 0.58), "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1), "update": 1, "values": [0, 1, 2, 3, 4, 5, 6, 7]}
+
+[sub_resource type="Animation" id="anim_flurry"]
+resource_name = "flurry"
+length = 0.75
+loop_mode = 0
+tracks/0/type = "value"
+tracks/0/path = NodePath("Sprite:texture")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [ExtResource("flurry")]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite:vframes")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [3]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite:frame")
+tracks/2/interp = 0
+tracks/2/keys = {"times": PackedFloat32Array(0, 0.06, 0.13, 0.19, 0.25, 0.31, 0.38, 0.44, 0.5, 0.56, 0.63, 0.69), "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1), "update": 1, "values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}
+
+[sub_resource type="Animation" id="anim_sunfire"]
+resource_name = "sunfire"
+length = 0.75
+loop_mode = 0
+tracks/0/type = "value"
+tracks/0/path = NodePath("Sprite:texture")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [ExtResource("sunfire")]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite:vframes")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [3]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite:frame")
+tracks/2/interp = 0
+tracks/2/keys = {"times": PackedFloat32Array(0, 0.06, 0.13, 0.19, 0.25, 0.31, 0.38, 0.44, 0.5, 0.56, 0.63, 0.69), "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1), "update": 1, "values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}
+
+[sub_resource type="Animation" id="anim_rest"]
+resource_name = "rest"
+length = 0.5
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/path = NodePath("Sprite:texture")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [ExtResource("rest")]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite:vframes")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [2]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite:frame")
+tracks/2/interp = 0
+tracks/2/keys = {"times": PackedFloat32Array(0, 0.08, 0.17, 0.25, 0.33, 0.42), "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1), "update": 1, "values": [0, 1, 2, 3, 4, 5]}
+
+[sub_resource type="Animation" id="anim_phase2"]
+resource_name = "phase2"
+length = 0.6666666666666666
+loop_mode = 0
+tracks/0/type = "value"
+tracks/0/path = NodePath("Sprite:texture")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [ExtResource("phase2")]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite:vframes")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [2]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite:frame")
+tracks/2/interp = 0
+tracks/2/keys = {"times": PackedFloat32Array(0, 0.08, 0.17, 0.25, 0.33, 0.42, 0.5, 0.58), "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1), "update": 1, "values": [0, 1, 2, 3, 4, 5, 6, 7]}
+
+[sub_resource type="Animation" id="anim_phase3"]
+resource_name = "phase3"
+length = 0.6666666666666666
+loop_mode = 0
+tracks/0/type = "value"
+tracks/0/path = NodePath("Sprite:texture")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [ExtResource("phase3")]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite:vframes")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [2]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite:frame")
+tracks/2/interp = 0
+tracks/2/keys = {"times": PackedFloat32Array(0, 0.08, 0.17, 0.25, 0.33, 0.42, 0.5, 0.58), "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1), "update": 1, "values": [0, 1, 2, 3, 4, 5, 6, 7]}
+
+[sub_resource type="Animation" id="anim_hit"]
+resource_name = "hit"
+length = 0.25
+loop_mode = 0
+tracks/0/type = "value"
+tracks/0/path = NodePath("Sprite:texture")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [ExtResource("hit")]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite:vframes")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [1]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite:frame")
+tracks/2/interp = 0
+tracks/2/keys = {"times": PackedFloat32Array(0, 0.08, 0.17), "transitions": PackedFloat32Array(1, 1, 1), "update": 1, "values": [0, 1, 2]}
+
+[sub_resource type="Animation" id="anim_defeat"]
+resource_name = "defeat"
+length = 0.8333333333333334
+loop_mode = 0
+tracks/0/type = "value"
+tracks/0/path = NodePath("Sprite:texture")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [ExtResource("defeat")]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite:vframes")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0.0), "transitions": PackedFloat32Array(1), "update": 1, "values": [3]}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite:frame")
+tracks/2/interp = 0
+tracks/2/keys = {"times": PackedFloat32Array(0, 0.08, 0.17, 0.25, 0.33, 0.42, 0.5, 0.58, 0.67, 0.75), "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1), "update": 1, "values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]}
+
+[sub_resource type="AnimationLibrary" id="library"]
+_data = {
+"idle": SubResource("anim_idle"),
+"idle2": SubResource("anim_idle2"),
+"idle3": SubResource("anim_idle3"),
+"pounce": SubResource("anim_pounce"),
+"cry": SubResource("anim_cry"),
+"borrow": SubResource("anim_borrow"),
+"flurry": SubResource("anim_flurry"),
+"sunfire": SubResource("anim_sunfire"),
+"rest": SubResource("anim_rest"),
+"phase2": SubResource("anim_phase2"),
+"phase3": SubResource("anim_phase3"),
+"hit": SubResource("anim_hit"),
+"defeat": SubResource("anim_defeat")
+}
+
+[node name="jinwu" type="Node2D"]
+[node name="Sprite" type="Sprite2D" parent="."]
+texture = ExtResource("idle")
+hframes = 4
+vframes = 1
+centered = false
+offset = Vector2(-256, -456)
+[node name="Animator" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("library")}
+autoplay = "idle"

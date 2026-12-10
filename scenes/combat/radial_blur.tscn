@@ -1,0 +1,34 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/radial_blur.gdshader" id="1_shader"]
+
+[sub_resource type="ShaderMaterial" id="BlurMaterial"]
+resource_local_to_scene = true
+shader = ExtResource("1_shader")
+shader_parameter/blur_center = Vector2(0.5, 0.5)
+shader_parameter/blur_power = 0.005
+shader_parameter/sampling_count = 12
+
+[node name="RadialBlur" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+metadata/purpose = "默认隐藏；采样已经绘制的战场，UI 在模糊之后绘制。"
+
+[node name="ScreenCopy" type="BackBufferCopy" parent="."]
+copy_mode = 2
+
+[node name="Rect" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("BlurMaterial")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

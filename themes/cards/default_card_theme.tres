@@ -1,0 +1,19 @@
+[gd_resource type="Theme" format=3 uid="uid://bswi65n0ofe16"]
+
+[sub_resource type="SystemFont" id="SystemFont_title"]
+font_names = PackedStringArray("SimSun", "Noto Serif CJK SC", "serif")
+font_weight = 700
+
+[sub_resource type="SystemFont" id="SystemFont_body"]
+font_names = PackedStringArray("Microsoft YaHei", "Noto Sans CJK SC", "sans-serif")
+
+[resource]
+default_font = SubResource("SystemFont_body")
+default_font_size = 18
+CardTitle/base_type = &"Label"
+CardTitle/fonts/font = SubResource("SystemFont_title")
+Label/colors/font_color = Color(0.94, 0.88, 0.73, 1)
+Label/fonts/font = SubResource("SystemFont_body")
+RichTextLabel/colors/default_color = Color(0.25, 0.2, 0.15, 1)
+RichTextLabel/fonts/bold_font = SubResource("SystemFont_body")
+RichTextLabel/fonts/normal_font = SubResource("SystemFont_body")

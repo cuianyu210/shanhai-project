@@ -1,0 +1,58 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/backgrounds/tanggu_fusang.tscn" id="1"]
+
+[sub_resource type="Animation" id="Reset"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("PreviewCamera:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(800, 450)]
+}
+
+[sub_resource type="Animation" id="Pan"]
+resource_name = "PreviewPan"
+length = 24.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("PreviewCamera:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0,6,12,18,24),
+"transitions": PackedFloat32Array(1,1,1,1,1),
+"update": 0,
+"values": [Vector2(800, 450), Vector2(824, 446), Vector2(800, 450), Vector2(776, 454), Vector2(800, 450)]
+}
+
+[sub_resource type="AnimationLibrary" id="Library"]
+_data = {
+&"PreviewPan": SubResource("Pan"),
+&"RESET": SubResource("Reset")
+}
+
+[node name="TangguFusangPreview" type="Node2D"]
+metadata/description = "F6 独立预览；原生 Camera2D 运镜演示视差。复用背景时实例化 tanggu_fusang.tscn。"
+
+[node name="Background" parent="." instance=ExtResource("1")]
+scale = Vector2(1, 1)
+
+[node name="PreviewCamera" type="Camera2D" parent="."]
+position = Vector2(800, 450)
+zoom = Vector2(1, 1)
+
+[node name="PreviewAnimation" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("Library")
+}
+autoplay = "PreviewPan"
