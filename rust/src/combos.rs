@@ -118,3 +118,96 @@ impl ComboId {
         &COMBOS[self as usize]
     }
 }
+
+/// Ordered recipe progress and per-turn usage. The combat model owns the clock
+/// and decides when a resolved card enters this tracker.
+#[derive(Clone)]
+pub(crate) struct ComboTracker {
+    stack: Vec<CardKind>,
+    last: Option<f64>,
+    used: [bool; COMBO_COUNT],
+    unlocked: [bool; COMBO_COUNT],
+}
+impl Default for ComboTracker {
+    fn default() -> Self {
+        Self {
+            stack: vec![],
+            last: None,
+            used: [false; COMBO_COUNT],
+            unlocked: [true; COMBO_COUNT],
+        }
+    }
+}
+impl ComboTracker {
+    pub fn stack(&self) -> &[CardKind] {
+        &self.stack
+    }
+    pub fn used(&self) -> [bool; COMBO_COUNT] {
+        self.used
+    }
+    pub fn unlocked(&self) -> [bool; COMBO_COUNT] {
+        self.unlocked
+    }
+    pub fn remaining_ms(&self, clock: f64) -> u32 {
+        self.last
+            .map(|t| ((4.0 - (clock - t)).max(0.0) * 1000.0).round() as u32)
+            .unwrap_or(0)
+    }
+    pub fn clear(&mut self) {
+        self.stack.clear();
+        self.last = None;
+    }
+    pub fn reset_turn(&mut self) {
+        self.used = [false; COMBO_COUNT];
+    }
+    pub fn set_all_unlocked(&mut self, unlocked: bool) {
+        self.unlocked = [unlocked; COMBO_COUNT];
+        self.clear();
+    }
+    pub fn set_unlocked(&mut self, id: ComboId, unlocked: bool) {
+        self.unlocked[id as usize] = unlocked;
+        self.clear();
+    }
+    pub fn expire(&mut self, clock: f64, submitted: impl Iterator<Item = f64>) -> bool {
+        if self.last.is_some_and(|t| clock - t > 4.000001)
+            && !submitted
+                .into_iter()
+                .any(|t| self.last.is_some_and(|last| t - last <= 4.000001))
+        {
+            self.clear();
+            true
+        } else {
+            false
+        }
+    }
+    pub fn record(&mut self, kind: CardKind, submitted: f64) -> Option<ComboId> {
+        if self.last.is_some_and(|last| submitted - last > 4.000001) {
+            self.clear();
+        }
+        let mut candidate = self.stack.clone();
+        candidate.push(kind);
+        let eligible: Vec<_> = COMBOS
+            .iter()
+            .filter(|recipe| {
+                self.unlocked[recipe.id as usize]
+                    && !self.used[recipe.id as usize]
+                    && recipe.sequence.starts_with(&candidate)
+            })
+            .collect();
+        if eligible.is_empty() {
+            self.clear();
+        } else if let Some(recipe) = eligible
+            .iter()
+            .find(|r| r.sequence.len() == candidate.len())
+        {
+            let combo = recipe.id;
+            self.clear();
+            self.used[combo as usize] = true;
+            return Some(combo);
+        } else {
+            self.stack = candidate;
+            self.last = Some(submitted);
+        }
+        None
+    }
+}

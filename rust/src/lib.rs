@@ -1,6 +1,13 @@
+mod actor_view;
+mod battle_effects;
+mod card_grid;
+mod energy_ui;
+mod evolution_state;
+mod ui_common;
 use godot::classes::{INode2D, Node2D};
 use godot::prelude::*;
 
+pub mod card_text;
 mod card_view;
 pub mod cards;
 mod choice_ui;
@@ -10,6 +17,7 @@ pub mod diagnostics;
 mod engine_logger;
 mod feedback_audio;
 mod guidance_ui;
+mod hand_ui;
 mod move_list_ui;
 mod pile_ui;
 mod presentation;
@@ -128,7 +136,7 @@ impl INode2D for ShanhaiProject {
 
     fn process(&mut self, delta: f64) {
         let started = std::time::Instant::now();
-        let was_tutorial = self.battle.snapshot().tutorial.is_some();
+        let was_tutorial = self.battle.tutorial_state().is_some();
         if let Err(error) = self.battle.advance_time(delta as f32)
             && let Some(log) = &self.log
         {
@@ -139,7 +147,7 @@ impl INode2D for ShanhaiProject {
             );
         }
         if let Some(view) = &mut self.view {
-            if was_tutorial && self.battle.snapshot().tutorial.is_none() {
+            if was_tutorial && self.battle.tutorial_state().is_none() {
                 view.reset_feedback();
             }
             view.update(&mut self.battle, delta as f32);
@@ -264,10 +272,10 @@ impl ShanhaiProject {
     #[cfg(feature = "test-harness")]
     #[func]
     fn test_advance(&mut self, delta: f32) {
-        let was_tutorial = self.battle.snapshot().tutorial.is_some();
+        let was_tutorial = self.battle.tutorial_state().is_some();
         let _ = self.battle.advance_time(delta);
         if let Some(view) = &mut self.view {
-            if was_tutorial && self.battle.snapshot().tutorial.is_none() {
+            if was_tutorial && self.battle.tutorial_state().is_none() {
                 view.reset_feedback();
             }
             view.update(&mut self.battle, delta);
@@ -394,6 +402,13 @@ impl ShanhaiProject {
         self.view
             .as_mut()
             .is_some_and(|view| view.begin_card_drag(id as u64, &self.battle))
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_set_pointer(&mut self, position: Vector2) {
+        if let Some(view) = &mut self.view {
+            view.test_set_pointer(position);
+        }
     }
     #[cfg(feature = "test-harness")]
     #[func]
@@ -580,7 +595,7 @@ impl ShanhaiProject {
         if let Some(v) = &mut self.view {
             v.cancel();
             v.piles.toggle(kind);
-            v.piles.update(&self.battle);
+            v.piles.update(&self.battle, &s);
         }
     }
     #[func]
@@ -643,9 +658,9 @@ impl ShanhaiProject {
             log.record(
                 "INFO",
                 "input.end_turn_button",
-                json!({"turn":self.battle.snapshot().turn,"state":self.battle.diagnostic_state()}),
+                json!({"turn":self.battle.turn(),"state":self.battle.diagnostic_state()}),
             );
         }
-        let _ = self.battle.end_turn(self.battle.snapshot().turn);
+        let _ = self.battle.end_turn(self.battle.turn());
     }
 }

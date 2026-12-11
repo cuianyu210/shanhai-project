@@ -39,6 +39,7 @@ cargo build --offline --locked --manifest-path rust/Cargo.toml
 |---|---|
 | [玩法设计](docs/玩法设计.md) | 已确认的当前规则 |
 | [Demo实现计划](docs/Demo实现计划.md) | 完整牌表、当前数值、表现与实施范围 |
+| [代码架构](docs/代码架构.md) | 模块职责、数据来源与扩展边界 |
 | [测试审计](docs/Demo测试审计.md) | 最近实际验证及尚未完成的验收 |
 | [手动测试清单](docs/Demo手动测试清单.md) | 真实鼠标、键盘、音效和体验待测项目 |
 | [日志说明](docs/Demo日志说明.md) | 正常试玩日志、汇总和问题报告 |

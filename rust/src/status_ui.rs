@@ -1,5 +1,5 @@
 use crate::combat::StatusSnapshot;
-use crate::presentation::text;
+use crate::ui_common::text;
 use godot::classes::control::MouseFilter;
 use godot::classes::{Control, Label, Line2D, Node, Polygon2D, Texture2D, TextureRect};
 use godot::prelude::*;

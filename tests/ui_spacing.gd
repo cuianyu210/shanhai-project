@@ -13,7 +13,7 @@ func _initialize():
     stage=main.get_node("StageLayer/CombatRoom/CombatSceneContainer")
     call_deferred("verify")
 func settle():
-    for _i in range(14):
+    for _i in range(20):
         main.test_advance(0.05)
         await process_frame
 func bounds(card:Control)->Rect2:
@@ -36,6 +36,7 @@ func verify():
     main.set_process(false)
     main.set_process_input(false)
     main.set_process_unhandled_input(false)
+    main.test_set_pointer(Vector2(-10000,-10000))
     main.test_skip_tutorial();await settle()
     var cards=hand_cards()
     cards.sort_custom(func(a,b):return a.position.x<b.position.x)

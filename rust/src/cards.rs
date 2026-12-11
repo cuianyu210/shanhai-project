@@ -1,3 +1,10 @@
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+pub enum Target {
+    Ally,
+    Boss,
+    PlayArea,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize)]
 pub enum GrowthStage {
     #[default]
@@ -8,22 +15,22 @@ pub enum GrowthStage {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
 #[repr(u8)]
 pub enum CardKind {
-    RedClaw,
-    HornCharge,
-    StoneRend,
-    FiveTailSweep,
-    TailGuard,
-    FiveTailWall,
-    WoundLick,
-    FierceClaw,
-    StoneCry,
-    FindOpening,
-    TrailPounce,
-    ReadTheWind,
-    GatherEssence,
-    BurnThought,
-    HiddenClaw,
-    CoiledResolve,
+    RedClaw = 0,
+    HornCharge = 1,
+    StoneRend = 2,
+    FiveTailSweep = 3,
+    TailGuard = 4,
+    FiveTailWall = 5,
+    WoundLick = 6,
+    FierceClaw = 7,
+    StoneCry = 8,
+    FindOpening = 9,
+    TrailPounce = 10,
+    ReadTheWind = 11,
+    GatherEssence = 12,
+    BurnThought = 13,
+    HiddenClaw = 14,
+    CoiledResolve = 15,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
@@ -32,6 +39,25 @@ pub struct CardDefinition {
     pub name: &'static str,
     pub copies: u8,
     pub cost: u8,
+}
+
+/// Numeric card effects shared by resolution, previews and wording.
+/// Execution order and special choices remain explicit in the combat model.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CardEffects {
+    pub damage: i32,
+    pub shield: i32,
+    pub heal: i32,
+    pub hunt: u8,
+    pub weak: u8,
+    pub exposed: u8,
+    pub self_exposed: u8,
+    pub retain: u8,
+    pub energy: u8,
+    pub draw: usize,
+    pub scry: usize,
+    pub exposed_bonus: i32,
+    pub weak_bonus: i32,
 }
 
 impl CardKind {
@@ -46,162 +72,93 @@ impl CardKind {
                     | Self::BurnThought
             )
     }
-    pub fn damage_at(self, stage: GrowthStage) -> i32 {
-        if stage == GrowthStage::One {
-            return self.base_damage();
-        }
-        match self {
-            Self::RedClaw => 9,
-            Self::HornCharge => 20,
-            Self::StoneRend | Self::HiddenClaw => 6,
-            Self::FiveTailSweep => 14,
-            _ => self.base_damage(),
-        }
+    /// Stable resource/test identifier; existing discriminants must never be renumbered.
+    pub fn asset_id(self) -> u8 {
+        self as u8
     }
-    pub fn shield_at(self, stage: GrowthStage) -> i32 {
-        if stage == GrowthStage::One {
-            return self.shield();
-        }
-        match self {
-            Self::TailGuard => 10,
-            Self::FiveTailWall => 22,
-            Self::CoiledResolve => 8,
-            Self::FierceClaw => 4,
-            _ => 0,
-        }
-    }
-    pub fn description_at(self, stage: GrowthStage) -> &'static str {
-        if stage == GrowthStage::One {
-            return self.description();
-        }
-        match self {
-            Self::RedClaw => "造成 9 点伤害。\n目标有易伤时，基础伤害 +3。",
-            Self::HornCharge => "造成 20 点伤害。\n目标有虚弱时，基础伤害 +8。",
-            Self::StoneRend => "造成 6 点伤害。\n随后施加 2 次易伤。",
-            Self::FiveTailSweep => "对所有敌人造成 14 点伤害。\n对存活目标施加 1 次虚弱。",
-            Self::TailGuard => "获得 10 点护盾。",
-            Self::FiveTailWall => "获得 22 点护盾。",
-            Self::CoiledResolve => "获得 8 点护盾。\n本回合结束时保留全部手牌。",
-            Self::HiddenClaw => "造成 6 点伤害。\n本回合结束时保留全部手牌。",
-            Self::WoundLick => "恢复 9 点生命。",
-            Self::StoneCry => "施加 3 次虚弱。",
-            Self::FierceClaw => "接下来 2 次攻击，每段伤害 +3。\n获得 4 点护盾。",
-            _ => self.description(),
-        }
-    }
-    pub fn keyword_help(self) -> Option<&'static str> {
-        match self {
-            Self::HiddenClaw | Self::CoiledResolve => Some(
-                "保留：回合结束时不弃牌，次数减 1。可叠加，也保留新抽到的牌。能量和护盾不保留；手牌上限为 10 张。",
-            ),
-            Self::FindOpening => Some(
-                "易伤：下一段受到的攻击伤害 +3。\n滤抽：选 1 张入手，其余按原顺序放回牌库底。禁抽时无法滤抽。",
-            ),
-            Self::ReadTheWind => Some(
-                "禁抽：本回合无法抽牌或滤抽，下回合开始时解除。\n消耗：本场战斗不再洗回牌库，下场战斗恢复。",
-            ),
-            Self::GatherEssence => Some(
-                "能量可以超过 3，下回合恢复为 3。\n易伤：下一段受到的伤害 +3。\n消耗：本场战斗不再洗回牌库。",
-            ),
-            Self::BurnThought => Some(
-                "不能消耗此牌或已提交的牌。消耗的牌本场不再洗回牌库，此牌仍进入弃牌堆。禁抽时只消耗，不抽牌。",
-            ),
-            Self::FierceClaw => Some("利爪强化：每段伤害 +3，每次攻击消耗 1 次。叠加只增加次数。"),
-            Self::StoneCry => {
-                Some("虚弱：每段攻击伤害 -3，最低为 0。每次攻击消耗 1 次，其他行动不消耗。")
-            }
-            Self::StoneRend => Some("易伤：每段受到的攻击伤害 +3，每次命中消耗 1 次。"),
-            _ => None,
-        }
+    pub fn definition(self) -> CardDefinition {
+        starter_card_definitions()
+            .into_iter()
+            .find(|d| d.kind == self)
+            .expect("Every card family has a definition")
     }
     pub fn name(self) -> &'static str {
-        starter_card_definitions()[self as usize].name
+        self.definition().name
+    }
+    pub fn cost(self) -> u8 {
+        self.definition().cost
     }
     pub fn exhausts(self) -> bool {
         matches!(self, Self::GatherEssence | Self::ReadTheWind)
     }
-    pub fn cost(self) -> u8 {
-        starter_card_definitions()[self as usize].cost
+    pub fn damage_at(self, stage: GrowthStage) -> i32 {
+        self.effects_at(stage).damage
+    }
+    pub fn shield_at(self, stage: GrowthStage) -> i32 {
+        self.effects_at(stage).shield
     }
     pub fn base_damage(self) -> i32 {
-        match self {
-            Self::RedClaw => 6,
-            Self::HornCharge => 14,
-            Self::StoneRend | Self::HiddenClaw => 4,
-            Self::FiveTailSweep => 10,
-            Self::TrailPounce => 3,
-            _ => 0,
-        }
+        self.damage_at(GrowthStage::One)
     }
     pub fn shield(self) -> i32 {
-        match self {
-            Self::TailGuard => 6,
-            Self::CoiledResolve => 4,
-            Self::FiveTailWall => 14,
-            _ => 0,
-        }
+        self.shield_at(GrowthStage::One)
     }
-    pub fn effect_symbols(self) -> Vec<(&'static str, i32)> {
+    pub fn effects_at(self, stage: GrowthStage) -> CardEffects {
         use CardKind::*;
+        let evolved = stage == GrowthStage::Two;
+        let pair = |one, two| if evolved { two } else { one };
+        let mut e = CardEffects::default();
         match self {
-            RedClaw | HornCharge | FiveTailSweep => vec![("attack", self.base_damage())],
-            StoneRend => vec![("attack", self.base_damage()), ("exposed", 1)],
-            TrailPounce => vec![("attack", self.base_damage()), ("draw", 1)],
-            TailGuard | FiveTailWall => vec![("guard", self.shield())],
-            WoundLick => vec![("heal", 5)],
-            FierceClaw => vec![("hunt", 2)],
-            StoneCry => vec![("stun", 2)],
-            FindOpening => vec![("exposed", 1), ("scry", 3)],
-            ReadTheWind => vec![("draw", 3), ("no_draw", 0), ("exhaust", 0)],
-            GatherEssence => vec![("energy", 2), ("exposed", 1), ("exhaust", 0)],
-            BurnThought => vec![("exhaust", 1), ("draw", 2)],
-            HiddenClaw => vec![("attack", 4), ("retain", 1)],
-            CoiledResolve => vec![("guard", 4), ("retain", 1)],
+            RedClaw => {
+                e.damage = pair(6, 9);
+                e.exposed_bonus = pair(0, 3);
+            }
+            HornCharge => {
+                e.damage = pair(14, 20);
+                e.weak_bonus = pair(0, 8);
+            }
+            StoneRend => {
+                e.damage = pair(4, 6);
+                e.exposed = pair(1, 2) as u8;
+            }
+            FiveTailSweep => {
+                e.damage = pair(10, 14);
+                e.weak = pair(0, 1) as u8;
+            }
+            HiddenClaw => {
+                e.damage = pair(4, 6);
+                e.retain = 1;
+            }
+            CoiledResolve => {
+                e.shield = pair(4, 8);
+                e.retain = 1;
+            }
+            TailGuard => e.shield = pair(6, 10),
+            FiveTailWall => e.shield = pair(14, 22),
+            WoundLick => e.heal = pair(5, 9),
+            FierceClaw => {
+                e.hunt = 2;
+                e.shield = pair(0, 4);
+            }
+            StoneCry => e.weak = pair(2, 3) as u8,
+            FindOpening => {
+                e.exposed = 1;
+                e.scry = 3;
+            }
+            TrailPounce => {
+                e.damage = 3;
+                e.draw = 1;
+            }
+            BurnThought => e.draw = 2,
+            ReadTheWind => e.draw = 3,
+            GatherEssence => {
+                e.energy = 2;
+                e.self_exposed = 1;
+            }
         }
+        e
     }
-    pub fn description(self) -> &'static str {
-        match self {
-            Self::HiddenClaw => "造成 4 点伤害。\n本回合结束时保留全部手牌。",
-            Self::CoiledResolve => "获得 4 点护盾。\n本回合结束时保留全部手牌。",
-            Self::RedClaw => "造成 6 点伤害。",
-            Self::HornCharge => "造成 14 点伤害。",
-            Self::StoneRend => "造成 4 点伤害。\n随后施加 1 次易伤。",
-            Self::FiveTailSweep => "对所有敌人\n造成 10 点伤害。",
-            Self::TailGuard => "获得 6 点护盾。",
-            Self::FiveTailWall => "获得 14 点护盾。",
-            Self::WoundLick => "恢复 5 点生命。",
-            Self::FierceClaw => "接下来 2 次攻击，\n每段伤害 +3。",
-            Self::StoneCry => "施加 2 次虚弱。",
-            Self::FindOpening => "施加 1 次易伤。\n查看牌库顶 3 张，选 1 张入手，其余放回牌库底。",
-            Self::TrailPounce => "造成 3 点伤害。\n随后抽 1 张牌。",
-            Self::BurnThought => "消耗另一张手牌，然后抽 2 张牌。",
-            Self::ReadTheWind => "抽 3 张牌，本回合无法再抽牌或滤抽。\n消耗。",
-            Self::GatherEssence => "获得 2 点能量和 1 次易伤。\n消耗。",
-        }
-    }
-    /// Always-readable face text. Full timing/target details remain in description().
-    pub fn face_description(self) -> &'static str {
-        match self {
-            Self::HiddenClaw => "造成 4 点伤害。\n本回合结束时保留全部手牌。",
-            Self::CoiledResolve => "获得 4 点护盾。\n本回合结束时保留全部手牌。",
-            Self::RedClaw => "造成 6 点伤害。",
-            Self::HornCharge => "造成 14 点伤害。",
-            Self::StoneRend => "造成 4 点伤害。\n施加 1 次易伤。",
-            Self::FiveTailSweep => "对所有敌人\n造成 10 点伤害。",
-            Self::TailGuard => "获得 6 点护盾。",
-            Self::FiveTailWall => "获得 14 点护盾。",
-            Self::WoundLick => "恢复 5 点生命。",
-            Self::FierceClaw => "接下来 2 次攻击，\n每段伤害 +3。",
-            Self::StoneCry => "施加 2 次虚弱。",
-            Self::FindOpening => "施加 1 次易伤。\n查看牌库顶 3 张，\n选 1 张入手。",
-            Self::TrailPounce => "造成 3 点伤害。\n抽 1 张牌。",
-            Self::ReadTheWind => "抽 3 张牌，本回合无法再抽牌或滤抽。\n消耗。",
-            Self::GatherEssence => "获得 2 点能量和 1 次易伤。\n消耗。",
-            Self::BurnThought => "消耗另一张手牌，\n然后抽 2 张牌。",
-        }
-    }
-    pub fn target(self) -> crate::combat::Target {
-        use crate::combat::Target;
+    pub fn target(self) -> Target {
         match self {
             Self::FiveTailSweep => Target::PlayArea,
             Self::TailGuard

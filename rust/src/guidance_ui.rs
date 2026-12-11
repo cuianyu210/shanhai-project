@@ -1,6 +1,6 @@
 //! Presentation-only action hints and the temporary Esc settings overlay.
 use crate::combat::{BattleResult, DemoSnapshot};
-use crate::presentation::{button, rect, text};
+use crate::ui_common::{button, rect, text};
 use godot::classes::control::MouseFilter;
 use godot::classes::{
     Button, Control, Line2D, MarginContainer, Node2D, PanelContainer, Polygon2D, StyleBoxFlat,

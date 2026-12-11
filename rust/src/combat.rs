@@ -1,10 +1,12 @@
+pub use crate::cards::Target;
 use crate::cards::{
     CardDefinition, CardKind, GrowthStage, SeededRng, shuffle, starter_card_definitions,
     starter_card_instances,
 };
 pub use crate::combos::ComboId;
-use crate::combos::{COMBO_COUNT, COMBOS, ComboEffect};
+use crate::combos::{COMBO_COUNT, ComboEffect, ComboTracker};
 use crate::diagnostics::DiagnosticLog;
+use crate::evolution_state::EvolutionState;
 use crate::tutorial::TutorialState;
 use serde_json::{Value, json};
 use std::collections::VecDeque;
@@ -103,13 +105,6 @@ pub enum ActionSource {
     Card(CardKind),
     Enemy(BossMove),
     Combo(ComboId),
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
-pub enum Target {
-    Ally,
-    Boss,
-    PlayArea,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
@@ -219,29 +214,6 @@ impl BossMove {
         }
     }
 }
-impl BossSnapshot {
-    pub fn intent(self) -> String {
-        let base = match self.next_move {
-            BossMove::ScorchPounce => 5,
-            BossMove::DazzlingCry => 2,
-            BossMove::ThreeLegFlurry => 2,
-            BossMove::Sunfire => 12,
-            BossMove::BorrowFusang => return "护盾 +8 · 攻击强化 +1".into(),
-            BossMove::FoldedWingRest => return "收翼喘息 · 反击机会".into(),
-        };
-        let damage = (base + if self.status.radiance > 0 { 2 } else { 0 }
-            - if self.status.stun > 0 { 3 } else { 0 })
-        .max(0);
-        if self.next_move == BossMove::ThreeLegFlurry {
-            format!("伤害 {damage} × 3")
-        } else if self.next_move == BossMove::DazzlingCry {
-            format!("伤害 {damage} · 虚弱 2 次")
-        } else {
-            format!("伤害 {damage}")
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct BossSnapshot {
     pub health: i32,
@@ -343,10 +315,7 @@ enum QueuedEvent {
 pub struct DemoCombat {
     rules: EncounterRules,
     stage: GrowthStage,
-    evolution_used: bool,
-    evolution_pending: bool,
-    evolution_remaining: f32,
-    invulnerable_until_turn: Option<u32>,
+    evolution: EvolutionState,
     definitions: Vec<CardDefinition>,
     cards: Vec<crate::cards::CardInstance>,
     zones: CardZonesSnapshot,
@@ -367,12 +336,8 @@ pub struct DemoCombat {
     ending_turn: bool,
     clock: f64,
     submitted: std::collections::BTreeMap<u64, f64>,
-    combo_stack: Vec<CardKind>,
-    combo_last: Option<f64>,
-    combo_unlocked: bool,
+    combo: ComboTracker,
     combo_modifier: i32,
-    combos_used: [bool; COMBO_COUNT],
-    combos_unlocked: [bool; COMBO_COUNT],
     tutorial: Option<TutorialState>,
     tutorial_finish_remaining: f32,
     action_serial: u64,
@@ -475,10 +440,7 @@ impl DemoCombat {
         Self {
             rules,
             stage: rules.starting_stage,
-            evolution_used: rules.starting_stage != GrowthStage::One,
-            evolution_pending: false,
-            evolution_remaining: 0.,
-            invulnerable_until_turn: None,
+            evolution: EvolutionState::new(rules.starting_stage),
             definitions,
             cards,
             zones: CardZonesSnapshot {
@@ -519,12 +481,8 @@ impl DemoCombat {
             ending_turn: false,
             clock: 0.0,
             submitted: Default::default(),
-            combo_stack: vec![],
-            combo_last: None,
-            combo_unlocked: true,
+            combo: ComboTracker::default(),
             combo_modifier: 0,
-            combos_used: [false; COMBO_COUNT],
-            combos_unlocked: [true; COMBO_COUNT],
             tutorial: None,
             tutorial_finish_remaining: 0.,
             action_serial: 0,
@@ -538,9 +496,9 @@ impl DemoCombat {
         self.diagnostics = Some(log);
     }
     pub fn diagnostic_state(&self) -> Value {
-        json!({"stage":self.stage,"evolution_used":self.evolution_used,"evolution_pending":self.evolution_pending,"evolution_remaining":self.evolution_remaining,"invulnerable_until_turn":self.invulnerable_until_turn,"rules":self.rules,"turn":self.turn,"global_tick":self.global_tick,"ally":self.ally,"boss":self.boss,"result":self.battle_result,
+        json!({"stage":self.stage,"evolution_used":self.evolution.used(),"evolution_pending":self.evolution.pending(),"evolution_remaining":self.evolution.remaining(),"invulnerable_until_turn":self.evolution.protected_until_turn(),"rules":self.rules,"turn":self.turn,"global_tick":self.global_tick,"ally":self.ally,"boss":self.boss,"result":self.battle_result,
             "zones":self.zones,"queue":self.event_queue,"boss_action_queued":self.boss_action_queued,"rng":self.rng,
-            "window_elapsed":self.execution_elapsed,"phase":self.phase(),"clock":self.clock,"combo":self.combo_stack,"combos_used":self.combos_used,"combos_unlocked":self.combos_unlocked,"ultimate_active":self.ultimate_active(),"choice":self.pending_choice,"reserved_energy":self.reserved_energy(),"tutorial":self.tutorial,"tutorial_finish_remaining":self.tutorial_finish_remaining})
+            "window_elapsed":self.execution_elapsed,"phase":self.phase(),"clock":self.clock,"combo":self.combo.stack(),"combos_used":self.combo.used(),"combos_unlocked":self.combo.unlocked(),"ultimate_active":self.ultimate_active(),"choice":self.pending_choice,"reserved_energy":self.reserved_energy(),"tutorial":self.tutorial,"tutorial_finish_remaining":self.tutorial_finish_remaining})
     }
     fn trace(&self, event: &str, details: Value) {
         if let Some(log) = &self.diagnostics {
@@ -559,41 +517,26 @@ impl DemoCombat {
             .map(|card| card.kind)
     }
     pub fn card_text(&self, kind: CardKind) -> String {
-        let mut text = kind.description_at(self.stage).to_string();
-        if kind.is_attack() {
-            text = text.replacen(
-                &format!("{} 点伤害", kind.damage_at(self.stage)),
-                &format!("{} 点伤害", self.card_damage_preview(kind)),
-                1,
-            );
-        }
-        if self.stage == GrowthStage::Two {
-            if kind == CardKind::RedClaw && self.boss.status.exposed > 0 {
-                text = text.replace("目标有易伤时，基础伤害 +3。", "已计入易伤加成 +3。");
-            } else if kind == CardKind::HornCharge && self.boss.status.stun > 0 {
-                text = text.replace("目标有虚弱时，基础伤害 +8。", "已计入虚弱加成 +8。");
-            }
-        }
-        if self.ally.status.no_draw
-            && matches!(
-                kind,
-                CardKind::ReadTheWind
-                    | CardKind::TrailPounce
-                    | CardKind::FindOpening
-                    | CardKind::BurnThought
-            )
-        {
-            text.push_str("\n[color=#a44765]本回合抽牌无效[/color]");
-        }
-        text
+        self.card_description(kind).render(false)
+    }
+    pub fn card_description(&self, kind: CardKind) -> crate::card_text::CardText {
+        let conditional = (kind == CardKind::RedClaw && self.boss.status.exposed > 0)
+            || (kind == CardKind::HornCharge && self.boss.status.stun > 0);
+        crate::card_text::CardText::new(
+            kind,
+            self.stage,
+            self.card_damage_preview(kind),
+            conditional,
+            self.ally.status.no_draw,
+        )
     }
 
     pub fn snapshot(&self) -> DemoSnapshot {
         DemoSnapshot {
             stage: self.stage,
-            evolution_used: self.evolution_used,
+            evolution_used: self.evolution.used(),
             evolution_active: self.evolution_active(),
-            evolution_remaining_ms: (self.evolution_remaining * 1000.).ceil() as u32,
+            evolution_remaining_ms: (self.evolution.remaining() * 1000.).ceil() as u32,
             enemy_preview: self.enemy_preview(),
             card_definition_count: self.definitions.len(),
             card_catalog: self.definitions.clone(),
@@ -605,15 +548,12 @@ impl DemoCombat {
             global_tick: self.global_tick,
             pending_events: self.event_queue.len() + usize::from(self.active.is_some()),
             phase: self.phase(),
-            combo_stack: self.combo_stack.clone(),
-            combo_remaining_ms: self
-                .combo_last
-                .map(|t| ((4.0 - (self.clock - t)).max(0.0) * 1000.0).round() as u32)
-                .unwrap_or(0),
-            combo_unlocked: self.combo_unlocked,
-            combo_used: self.combos_used[0],
-            combos_used: self.combos_used,
-            combos_unlocked: self.combos_unlocked,
+            combo_stack: self.combo.stack().to_vec(),
+            combo_remaining_ms: self.combo.remaining_ms(self.clock),
+            combo_unlocked: self.combo.unlocked().iter().all(|unlocked| *unlocked),
+            combo_used: self.combo.used()[ComboId::Normal as usize],
+            combos_used: self.combo.used(),
+            combos_unlocked: self.combo.unlocked(),
             ultimate_active: self.ultimate_active(),
             hand_limit: MAX_HAND_SIZE,
             tutorial: self.tutorial,
@@ -717,6 +657,16 @@ impl DemoCombat {
             0
         }
     }
+    pub fn tutorial_state(&self) -> Option<TutorialState> {
+        self.tutorial
+    }
+    pub fn result(&self) -> BattleResult {
+        self.battle_result
+    }
+    pub fn turn(&self) -> u32 {
+        self.turn
+    }
+
     pub fn stage(&self) -> GrowthStage {
         self.stage
     }
@@ -728,13 +678,15 @@ impl DemoCombat {
             + if self.ally.status.radiance > 0 { 2 } else { 0 }
     }
     fn card_base_damage(&self, kind: CardKind) -> i32 {
-        kind.damage_at(self.stage)
-            + if self.stage == GrowthStage::Two {
-                match kind {
-                    CardKind::RedClaw if self.boss.status.exposed > 0 => 3,
-                    CardKind::HornCharge if self.boss.status.stun > 0 => 8,
-                    _ => 0,
-                }
+        let e = kind.effects_at(self.stage);
+        e.damage
+            + if self.boss.status.exposed > 0 {
+                e.exposed_bonus
+            } else {
+                0
+            }
+            + if self.boss.status.stun > 0 {
+                e.weak_bonus
             } else {
                 0
             }
@@ -743,13 +695,10 @@ impl DemoCombat {
         self.ally.spirit.saturating_sub(self.reserved_energy())
     }
     pub fn set_combo_unlocked(&mut self, unlocked: bool) {
-        self.combo_unlocked = unlocked;
-        self.combos_unlocked = [unlocked; COMBO_COUNT];
-        self.clear_combo();
+        self.combo.set_all_unlocked(unlocked);
     }
     pub fn set_recipe_unlocked(&mut self, id: ComboId, unlocked: bool) {
-        self.combos_unlocked[id as usize] = unlocked;
-        self.clear_combo();
+        self.combo.set_unlocked(id, unlocked);
     }
     pub fn ultimate_active(&self) -> bool {
         self.active
@@ -779,38 +728,16 @@ impl DemoCombat {
         std::mem::take(&mut self.events)
     }
 
-    /// Permission to pick up a card, before any pointer movement or submission.
-    /// Unaffordable cards remain inspectable; payment is validated on submission.
+    /// Unaffordable cards remain inspectable; payment is checked on submission.
     pub fn can_begin_card_drag(&self, card_id: u64) -> bool {
-        if self.battle_result != BattleResult::InProgress
-            || self.choice_in_flight()
-            || self.ultimate_active()
-            || self.evolution_active()
-            || self.phase() == CombatPhase::Enemy
-            || self
-                .event_queue
-                .iter()
-                .any(|e| matches!(e, QueuedEvent::EndTurn(_)))
-            || !self.zones.hand.contains(&card_id)
-            || self.event_queue.contains(&QueuedEvent::Card(card_id))
-            || self
-                .active
-                .is_some_and(|a| a.command == QueuedEvent::Card(card_id))
-        {
-            return false;
-        }
-        self.card_kind(card_id)
-            .is_some_and(|kind| self.tutorial.is_none_or(|t| t.allows_card(kind)))
+        self.validate_card_interaction(card_id).is_ok()
     }
 
-    /// Read-only availability for card feedback, assuming a valid play target.
+    /// Read-only permission assuming the card's valid target.
     pub fn can_play_card(&self, card_id: u64) -> bool {
-        self.can_begin_card_drag(card_id)
-            && self.card_kind(card_id).is_some_and(|kind| {
-                kind.cost() <= self.available_energy()
-                    && (kind != CardKind::BurnThought
-                        || !self.exhaust_candidates(card_id).is_empty())
-            })
+        self.validate_card_interaction(card_id)
+            .and_then(|kind| self.validate_card_payment(card_id, kind))
+            .is_ok()
     }
 
     pub fn submit_card(&mut self, card_id: u64, target: Target) -> Result<(), CombatError> {
@@ -821,7 +748,7 @@ impl DemoCombat {
         }
         result
     }
-    fn submit_card_inner(&mut self, card_id: u64, target: Target) -> Result<(), CombatError> {
+    fn validate_card_interaction(&self, card_id: u64) -> Result<CardKind, CombatError> {
         if self.choice_in_flight() || self.ultimate_active() || self.evolution_active() {
             return Err(CombatError::Busy);
         }
@@ -854,13 +781,23 @@ impl DemoCombat {
             return Err(CombatError::CardNotInHand(card_id));
         }
         let kind = self.card_kind(card_id).expect("hand IDs are known cards");
+        Ok(kind)
+    }
+
+    fn validate_card_payment(&self, card_id: u64, kind: CardKind) -> Result<(), CombatError> {
         if kind.cost() > self.available_energy() {
             return Err(CombatError::InsufficientSpirit);
         }
         if kind == CardKind::BurnThought && self.exhaust_candidates(card_id).is_empty() {
             return Err(CombatError::NoChoiceTarget);
         }
-        if !valid_target(kind, target) {
+        Ok(())
+    }
+
+    fn submit_card_inner(&mut self, card_id: u64, target: Target) -> Result<(), CombatError> {
+        let kind = self.validate_card_interaction(card_id)?;
+        self.validate_card_payment(card_id, kind)?;
+        if kind.target() != target {
             return Err(CombatError::InvalidTarget);
         }
         if let Some(t) = &mut self.tutorial
@@ -900,12 +837,11 @@ impl DemoCombat {
         }
         let mut remaining = delta_seconds;
         while remaining > 0.000001 && self.battle_result == BattleResult::InProgress {
-            if self.evolution_remaining > 0. {
-                let elapsed = remaining.min(self.evolution_remaining);
-                self.evolution_remaining -= elapsed;
+            if self.evolution.remaining() > 0. {
+                let elapsed = self.evolution.advance_transform(remaining);
                 remaining -= elapsed;
                 self.clock += f64::from(elapsed);
-                if self.evolution_remaining <= 0.000001 {
+                if self.evolution.remaining() <= 0.000001 {
                     self.complete_evolution();
                 }
                 continue;
@@ -921,13 +857,10 @@ impl DemoCombat {
             if self.tutorial.is_none() {
                 self.clock += f64::from(step);
             }
-            if self.combo_last.is_some_and(|t| self.clock - t > 4.000001)
-                && !self
-                    .submitted
-                    .values()
-                    .any(|t| self.combo_last.is_some_and(|last| *t - last <= 4.000001))
+            if self
+                .combo
+                .expire(self.clock, self.submitted.values().copied())
             {
-                self.clear_combo();
                 self.events.push(CombatEvent::ComboExpired);
             }
             remaining -= step;
@@ -975,7 +908,7 @@ impl DemoCombat {
                 } else if !action.impacted && action.age >= 0.2 - 0.000001 {
                     action.impacted = true;
                     self.active = Some(action);
-                    let before = self.diagnostic_state();
+                    let before = self.diagnostics.as_ref().map(|_| self.diagnostic_state());
                     match action.command {
                         QueuedEvent::Card(id) => self.resolve_card(id),
                         QueuedEvent::BossAction | QueuedEvent::EndTurn(_) => {
@@ -1023,7 +956,7 @@ impl DemoCombat {
                     self.active = None;
                     if matches!(action.command, QueuedEvent::EndTurn(_)) {
                         self.ending_turn = false;
-                        if !self.evolution_pending {
+                        if !self.evolution.pending() {
                             self.finish_turn();
                         }
                     }
@@ -1099,9 +1032,8 @@ impl DemoCombat {
         if self.active.is_some() || self.battle_result != BattleResult::InProgress {
             return;
         }
-        if self.evolution_pending && self.event_queue.is_empty() {
-            self.evolution_pending = false;
-            self.evolution_remaining = 1.8;
+        if self.evolution.pending() && self.event_queue.is_empty() {
+            self.evolution.begin_transform();
             self.events.push(CombatEvent::EvolutionStarted);
             self.trace("combat.evolution.started", json!({}));
             return;
@@ -1188,53 +1120,44 @@ impl DemoCombat {
         self.ally.spirit -= kind.cost();
         self.zones.resolving.push(card_id);
 
+        let effect = kind.effects_at(self.stage);
         match kind {
             CardKind::HiddenClaw => {
                 self.damage_boss(self.card_base_damage(kind));
-                self.ally.status.retain = self.ally.status.retain.saturating_add(1);
+                self.ally.status.retain = self.ally.status.retain.saturating_add(effect.retain);
             }
             CardKind::CoiledResolve => {
-                self.ally.guard += kind.shield_at(self.stage);
-                self.ally.status.retain = self.ally.status.retain.saturating_add(1);
+                self.ally.guard += effect.shield;
+                self.ally.status.retain = self.ally.status.retain.saturating_add(effect.retain);
             }
             CardKind::RedClaw => self.damage_boss(self.card_base_damage(kind)),
             CardKind::HornCharge => self.damage_boss(self.card_base_damage(kind)),
             CardKind::StoneRend => {
                 self.damage_boss(self.card_base_damage(kind));
-                self.boss.status.exposed = self
-                    .boss
-                    .status
-                    .exposed
-                    .saturating_add(if self.stage == GrowthStage::Two { 2 } else { 1 });
+                self.boss.status.exposed = self.boss.status.exposed.saturating_add(effect.exposed);
             }
             CardKind::FiveTailSweep => {
                 self.damage_boss(self.card_base_damage(kind));
                 if self.stage == GrowthStage::Two && self.boss.health > 0 {
-                    self.boss.status.stun = self.boss.status.stun.saturating_add(1);
+                    self.boss.status.stun = self.boss.status.stun.saturating_add(effect.weak);
                 }
             }
-            CardKind::TailGuard => self.ally.guard += kind.shield_at(self.stage),
-            CardKind::FiveTailWall => self.ally.guard += kind.shield_at(self.stage),
+            CardKind::TailGuard => self.ally.guard += effect.shield,
+            CardKind::FiveTailWall => self.ally.guard += effect.shield,
             CardKind::WoundLick => {
-                self.ally.health = (self.ally.health
-                    + if self.stage == GrowthStage::Two { 9 } else { 5 })
-                .min(self.ally.max_health)
+                self.ally.health = (self.ally.health + effect.heal).min(self.ally.max_health)
             }
             CardKind::FierceClaw => {
-                self.ally.status.hunt = self.ally.status.hunt.saturating_add(2);
-                self.ally.guard += kind.shield_at(self.stage);
+                self.ally.status.hunt = self.ally.status.hunt.saturating_add(effect.hunt);
+                self.ally.guard += effect.shield;
             }
             CardKind::StoneCry => {
-                self.boss.status.stun = self
-                    .boss
-                    .status
-                    .stun
-                    .saturating_add(if self.stage == GrowthStage::Two { 3 } else { 2 })
+                self.boss.status.stun = self.boss.status.stun.saturating_add(effect.weak)
             }
             CardKind::FindOpening => {
-                self.boss.status.exposed = self.boss.status.exposed.saturating_add(1);
+                self.boss.status.exposed = self.boss.status.exposed.saturating_add(effect.exposed);
                 if !self.ally.status.no_draw {
-                    for _ in 0..3 {
+                    for _ in 0..effect.scry {
                         if let Some(id) = self.take_draw_card() {
                             self.zones.revealed.push(id);
                         } else {
@@ -1247,8 +1170,8 @@ impl DemoCombat {
                 }
             }
             CardKind::TrailPounce => {
-                self.damage_boss(kind.base_damage());
-                self.draw_cards(1);
+                self.damage_boss(effect.damage);
+                self.draw_cards(effect.draw);
             }
             CardKind::BurnThought => {
                 self.open_choice(
@@ -1258,12 +1181,13 @@ impl DemoCombat {
                 );
             }
             CardKind::ReadTheWind => {
-                self.draw_cards(3);
+                self.draw_cards(effect.draw);
                 self.ally.status.no_draw = true;
             }
             CardKind::GatherEssence => {
-                self.ally.spirit = self.ally.spirit.saturating_add(2);
-                self.ally.status.exposed = self.ally.status.exposed.saturating_add(1);
+                self.ally.spirit = self.ally.spirit.saturating_add(effect.energy);
+                self.ally.status.exposed =
+                    self.ally.status.exposed.saturating_add(effect.self_exposed);
             }
         }
 
@@ -1285,35 +1209,8 @@ impl DemoCombat {
         if self.battle_result != BattleResult::InProgress {
             return;
         }
-        if self
-            .combo_last
-            .is_some_and(|last| submitted - last > 4.000001)
-        {
-            self.clear_combo();
-        }
-        let mut candidate = self.combo_stack.clone();
-        candidate.push(kind);
-        let eligible: Vec<_> = COMBOS
-            .iter()
-            .filter(|recipe| {
-                self.combos_unlocked[recipe.id as usize]
-                    && !self.combos_used[recipe.id as usize]
-                    && recipe.sequence.starts_with(&candidate)
-            })
-            .collect();
-        if eligible.is_empty() {
-            self.clear_combo();
-        } else if let Some(recipe) = eligible
-            .iter()
-            .find(|r| r.sequence.len() == candidate.len())
-        {
-            let combo = recipe.id;
-            self.clear_combo();
-            self.combos_used[combo as usize] = true;
+        if let Some(combo) = self.combo.record(kind, submitted) {
             self.event_queue.push_front(QueuedEvent::Combo(combo));
-        } else {
-            self.combo_stack = candidate;
-            self.combo_last = Some(submitted);
         }
         self.global_tick += 1;
         self.trace("combat.tick", json!({"source":"card"}));
@@ -1395,8 +1292,7 @@ impl DemoCombat {
     }
 
     fn clear_combo(&mut self) {
-        self.combo_stack.clear();
-        self.combo_last = None;
+        self.combo.clear();
     }
 
     fn status_event<T: Into<CombatantSnapshot>>(&mut self, target: Target, before: T) {
@@ -1465,7 +1361,7 @@ impl DemoCombat {
         let blocked = damage.min(self.ally.guard);
         let loss = damage - blocked;
         let evolves = self.rules.evolution
-            && !self.evolution_used
+            && !self.evolution.used()
             && self.stage == GrowthStage::One
             && loss > 0
             && i64::from(self.ally.health - loss) * 10 < i64::from(self.ally.max_health);
@@ -1491,15 +1387,13 @@ impl DemoCombat {
     }
 
     pub fn evolution_active(&self) -> bool {
-        self.evolution_pending || self.evolution_remaining > 0.
+        self.evolution.active()
     }
 
     fn trigger_evolution(&mut self) {
-        self.evolution_used = true;
-        self.evolution_pending = true;
+        self.evolution.trigger(self.turn);
         self.ally.health = (self.ally.health + self.ally.max_health / 2).min(self.ally.max_health);
         self.ally.status.invulnerable = true;
-        self.invulnerable_until_turn = Some(self.turn + 1);
         self.clear_combo();
         self.submitted.clear();
         self.pending_choice = None;
@@ -1511,7 +1405,7 @@ impl DemoCombat {
     }
 
     fn complete_evolution(&mut self) {
-        self.evolution_remaining = 0.;
+        self.evolution.complete();
         self.stage = GrowthStage::Two;
         let offset = self.cards.iter().map(|c| c.id).max().unwrap_or(0);
         self.cards = starter_card_instances(&self.definitions);
@@ -1561,12 +1455,8 @@ impl DemoCombat {
     fn finish_turn(&mut self) {
         self.trace("combat.turn.begin", json!({"discarding":self.zones.hand}));
         let before = self.ally;
-        if self
-            .invulnerable_until_turn
-            .is_some_and(|turn| self.turn >= turn)
-        {
+        if self.evolution.expire_protection(self.turn) {
             self.ally.status.invulnerable = false;
-            self.invulnerable_until_turn = None;
         }
         if self.ally.status.retain > 0 {
             self.ally.status.retain -= 1;
@@ -1578,7 +1468,7 @@ impl DemoCombat {
         self.ally.spirit = STARTING_SPIRIT;
         self.ally.status.no_draw = false;
         self.turn += 1;
-        self.combos_used = [false; COMBO_COUNT];
+        self.combo.reset_turn();
         self.events.push(CombatEvent::TurnStarted(self.turn));
         self.draw_cards(STARTING_HAND_SIZE);
         self.trace("combat.turn.started", json!({}));
@@ -1648,7 +1538,12 @@ impl DemoCombat {
             ChoiceKind::ExhaustHand => {
                 self.zones.hand.retain(|id| *id != selected);
                 self.zones.exhausted.push(selected);
-                self.draw_cards(2);
+                self.draw_cards(
+                    self.card_kind(c.source_card)
+                        .unwrap()
+                        .effects_at(self.stage)
+                        .draw,
+                );
             }
         }
         self.pending_choice = None;
@@ -1677,27 +1572,6 @@ impl DemoCombat {
                 json!({"card_id":card_id,"kind":self.card_kind(card_id)}),
             );
         }
-    }
-}
-
-fn valid_target(kind: CardKind, target: Target) -> bool {
-    match kind {
-        CardKind::HiddenClaw => target == Target::Boss,
-        CardKind::CoiledResolve => target == Target::Ally,
-        CardKind::RedClaw
-        | CardKind::HornCharge
-        | CardKind::StoneRend
-        | CardKind::StoneCry
-        | CardKind::FindOpening
-        | CardKind::TrailPounce => target == Target::Boss,
-        CardKind::TailGuard
-        | CardKind::FiveTailWall
-        | CardKind::WoundLick
-        | CardKind::FierceClaw
-        | CardKind::ReadTheWind
-        | CardKind::GatherEssence
-        | CardKind::BurnThought => target == Target::Ally,
-        CardKind::FiveTailSweep => target == Target::PlayArea,
     }
 }
 

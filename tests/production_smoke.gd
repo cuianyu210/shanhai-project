@@ -9,6 +9,7 @@ func verify():
     assert(not main.has_method("test_begin_card_drag"))
     assert(not main.has_method("test_cancel_card_drag"))
     assert(not main.has_method("test_hover_card"))
+    assert(not main.has_method("test_set_pointer"))
     assert(not main.has_method("test_evolved_opening_for"))
     assert(not main.has_method("on_exhaust_pile"))
     assert(not main.has_method("on_pile_previous"))

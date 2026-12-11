@@ -1,5 +1,15 @@
 use shanhai_project::{cards::CardKind, combat::*};
 
+#[test]
+fn aggregate_unlock_query_tracks_individual_recipe_configuration() {
+    let mut battle = DemoCombat::new(42);
+    battle.set_recipe_unlocked(ComboId::Ultimate, false);
+    assert!(!battle.snapshot().combo_unlocked);
+    assert_eq!(battle.snapshot().combos_unlocked, [true, false, true, true]);
+    battle.set_recipe_unlocked(ComboId::Ultimate, true);
+    assert!(battle.snapshot().combo_unlocked);
+}
+
 fn opening(kinds: &[CardKind], config: DemoConfig) -> DemoCombat {
     (0..100_000)
         .map(|seed| DemoCombat::with_config(seed, config))

@@ -1,11 +1,10 @@
 use crate::{
-    card_view,
-    combat::{ChoiceKind, DemoCombat, PendingChoice},
-    presentation::{ignore_mouse, rect, text},
+    card_view::CardFace,
+    combat::{ChoiceKind, DemoCombat, DemoSnapshot, PendingChoice},
+    ui_common::{ignore_mouse, rect, text},
 };
 use godot::{
-    classes::control::{MouseFilter, SizeFlags},
-    classes::scroll_container::ScrollMode,
+    classes::control::MouseFilter,
     classes::{
         Button, Control, GridContainer, Label, PackedScene, Panel, ScrollContainer, StyleBoxEmpty,
         StyleBoxFlat, TextureRect,
@@ -19,7 +18,7 @@ pub struct ChoiceUi {
     scroll: Gd<ScrollContainer>,
     grid: Gd<GridContainer>,
     title: Gd<Label>,
-    options: Vec<Gd<Button>>,
+    options: Vec<(Gd<Button>, CardFace)>,
     confirm: Gd<Button>,
     request: Option<PendingChoice>,
     selected: Option<u64>,
@@ -61,38 +60,8 @@ impl ChoiceUi {
         );
         title.set_horizontal_alignment(godot::global::HorizontalAlignment::LEFT);
         title.add_theme_color_override("font_shadow_color", Color::TRANSPARENT_BLACK);
-        let mut scroll = ScrollContainer::new_alloc();
-        scroll.set_name("Scroll");
-        scroll.set_clip_contents(true);
-        scroll.set_horizontal_scroll_mode(ScrollMode::DISABLED);
-        scroll.set_vertical_scroll_mode(ScrollMode::AUTO);
-        panel.add_child(&scroll);
-        let mut grid = GridContainer::new_alloc();
-        grid.set_name("Grid");
-        grid.set_columns(5);
-        grid.set_h_size_flags(SizeFlags::SHRINK_CENTER);
-        grid.set_mouse_filter(MouseFilter::PASS);
-        grid.add_theme_constant_override("h_separation", 18);
-        grid.add_theme_constant_override("v_separation", 18);
-        scroll.add_child(&grid);
-        let mut bar = scroll
-            .get_v_scroll_bar()
-            .expect("ScrollContainer vertical bar");
-        let mut track = StyleBoxFlat::new_gd();
-        track.set_bg_color(Color::from_rgb(0.09, 0.16, 0.19));
-        track.set_content_margin_all(7.);
-        bar.add_theme_stylebox_override("scroll", &track);
-        for (name, color) in [
-            ("grabber", Color::from_rgb(0.45, 0.72, 0.68)),
-            ("grabber_highlight", Color::from_rgb(0.66, 0.95, 0.85)),
-            ("grabber_pressed", Color::from_rgb(0.8, 1., 0.9)),
-        ] {
-            let mut thumb = StyleBoxFlat::new_gd();
-            thumb.set_bg_color(color);
-            thumb.set_content_margin_all(8.);
-            thumb.set_corner_radius_all(3);
-            bar.add_theme_stylebox_override(name, &thumb);
-        }
+        let (scroll, grid) =
+            crate::card_grid::create(&mut panel.clone().upcast(), MouseFilter::PASS, false);
         let mut confirm = Button::new_alloc();
         confirm.set_name("Confirm");
         confirm.set_text("确认");
@@ -129,7 +98,7 @@ impl ChoiceUi {
             .set_size(Vector2::new(width - 48., height - 174.));
         self.confirm
             .set_position(Vector2::new((width - 210.) * 0.5, height - 72.));
-        let columns = ((width - 48. - 24. + 18.) / 282.).floor().max(1.) as i32;
+        let columns = crate::card_grid::columns(width - 48.);
         if self.grid.get_columns() != columns {
             self.grid.set_columns(columns);
         }
@@ -142,23 +111,22 @@ impl ChoiceUi {
     pub fn selection(&self) -> Option<(u64, u64)> {
         Some((self.request.as_ref()?.id, self.selected?))
     }
-    pub fn update(&mut self, b: &DemoCombat) {
-        let snapshot = b.snapshot();
-        let choice = snapshot.pending_choice;
+    pub fn update(&mut self, b: &DemoCombat, snapshot: &DemoSnapshot) {
+        let choice = snapshot.pending_choice.clone();
         let changed = self.request.as_ref() != choice.as_ref();
         self.root.set_visible(choice.is_some());
         if changed {
             self.selected = None;
             self.scroll.set_v_scroll(0);
-            for mut option in self.options.drain(..) {
+            for (mut option, _) in self.options.drain(..) {
                 self.grid.remove_child(&option);
                 option.queue_free();
             }
             if let Some(request) = &choice {
-                for (index, _) in request.candidates.iter().enumerate() {
+                for (index, id) in request.candidates.iter().enumerate() {
                     let mut option = Button::new_alloc();
                     option.set_name(&format!("Option{index}"));
-                    option.set_custom_minimum_size(Vector2::new(264., 356.));
+                    option.set_custom_minimum_size(crate::card_grid::CELL_SIZE);
                     option.set_mouse_filter(MouseFilter::PASS);
                     option.set_force_pass_scroll_events(true);
                     let empty = StyleBoxEmpty::new_gd();
@@ -176,10 +144,11 @@ impl ChoiceUi {
                     let mut card = self.card_scene.instantiate_as::<Control>();
                     card.set_name("Preview");
                     option.add_child(&card);
-                    card.set_position(Vector2::new(132., 172.));
-                    card.set_scale(Vector2::splat(0.72));
+                    card.set_position(crate::card_grid::CARD_CENTER);
+                    card.set_scale(Vector2::splat(crate::card_grid::CARD_SCALE));
                     ignore_mouse(&card.clone().upcast());
-                    self.options.push(option);
+                    let face = CardFace::new(&mut card, b, b.card_kind(*id).unwrap());
+                    self.options.push((option, face));
                 }
             }
         }
@@ -192,9 +161,9 @@ impl ChoiceUi {
             }
             ChoiceKind::ExhaustHand => "焚念引灵 · 选1张消耗",
         });
-        for (id, option) in request.candidates.iter().zip(&mut self.options) {
-            let mut card = option.get_node_as::<Control>("Preview");
-            card_view::refresh(&mut card, b, b.card_kind(*id).unwrap());
+        for (id, (option, face)) in request.candidates.iter().zip(&mut self.options) {
+            let card = option.get_node_as::<Control>("Preview");
+            face.refresh(b);
             card.get_node_as::<TextureRect>("CardContainer/Highlight")
                 .set_visible(self.selected == Some(*id));
             option.set_modulate(Color::WHITE);
