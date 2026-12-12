@@ -343,9 +343,28 @@ pub struct DemoCombat {
     action_serial: u64,
     choice_serial: u64,
     pending_choice: Option<PendingChoice>,
+    pub(crate) duel: Option<Box<crate::duel::DuelCombat>>,
+    runtime_tutorial: bool,
 }
 
 impl DemoCombat {
+    pub fn new_runtime_tutorial(seed: u64) -> Self {
+        let mut b = Self::new_tutorial(seed);
+        b.runtime_tutorial = true;
+        b
+    }
+    pub fn new_opening(seed: u64) -> Self {
+        let mut b = Self::with_config(seed, DemoConfig::default());
+        b.duel = Some(Box::new(
+            crate::duel::DuelCombat::new(
+                std::sync::Arc::new(crate::content::runtime_catalog().clone()),
+                "opening.duel",
+                seed,
+            )
+            .expect("validated opening"),
+        ));
+        b
+    }
     pub fn new(seed: u64) -> Self {
         Self::with_rules(
             seed,
@@ -402,7 +421,11 @@ impl DemoCombat {
     pub(crate) fn start_formal_battle(&mut self) {
         let serial = self.choice_serial;
         let log = self.diagnostics.clone();
-        *self = Self::new(self.seed);
+        *self = if self.runtime_tutorial {
+            Self::new_opening(self.seed)
+        } else {
+            Self::new(self.seed)
+        };
         self.diagnostics = log;
         self.choice_serial = serial;
         self.trace("tutorial.completed", json!({"formal_battle":true}));
@@ -488,6 +511,8 @@ impl DemoCombat {
             action_serial: 0,
             choice_serial: 0,
             pending_choice: None,
+            duel: None,
+            runtime_tutorial: false,
         }
     }
 
@@ -496,6 +521,9 @@ impl DemoCombat {
         self.diagnostics = Some(log);
     }
     pub fn diagnostic_state(&self) -> Value {
+        if let Some(b) = &self.duel {
+            return json!({"content":b.catalog.fingerprint(),"state":b.snapshot(),"outcome":b.outcome()});
+        }
         json!({"stage":self.stage,"evolution_used":self.evolution.used(),"evolution_pending":self.evolution.pending(),"evolution_remaining":self.evolution.remaining(),"invulnerable_until_turn":self.evolution.protected_until_turn(),"rules":self.rules,"turn":self.turn,"global_tick":self.global_tick,"ally":self.ally,"boss":self.boss,"result":self.battle_result,
             "zones":self.zones,"queue":self.event_queue,"boss_action_queued":self.boss_action_queued,"rng":self.rng,
             "window_elapsed":self.execution_elapsed,"phase":self.phase(),"clock":self.clock,"combo":self.combo.stack(),"combos_used":self.combo.used(),"combos_unlocked":self.combo.unlocked(),"ultimate_active":self.ultimate_active(),"choice":self.pending_choice,"reserved_energy":self.reserved_energy(),"tutorial":self.tutorial,"tutorial_finish_remaining":self.tutorial_finish_remaining})
@@ -511,6 +539,9 @@ impl DemoCombat {
     }
 
     pub fn card_kind(&self, card_id: u64) -> Option<CardKind> {
+        if let Some(b) = &self.duel {
+            return b.card_index(card_id).map(|i| CardKind::Content(i as u32));
+        }
         self.cards
             .iter()
             .find(|card| card.id == card_id)
@@ -520,6 +551,13 @@ impl DemoCombat {
         self.card_description(kind).render(false)
     }
     pub fn card_description(&self, kind: CardKind) -> crate::card_text::CardText {
+        if let (Some(b), Some(c)) = (&self.duel, kind.content()) {
+            return crate::card_text::CardText::configured(
+                c,
+                b.card_preview(c),
+                b.snapshot().ally.status.no_draw,
+            );
+        }
         let conditional = (kind == CardKind::RedClaw && self.boss.status.exposed > 0)
             || (kind == CardKind::HornCharge && self.boss.status.stun > 0);
         crate::card_text::CardText::new(
@@ -532,6 +570,12 @@ impl DemoCombat {
     }
 
     pub fn snapshot(&self) -> DemoSnapshot {
+        if let Some(b) = &self.duel {
+            return self.project_content_snapshot(b);
+        }
+        self.legacy_snapshot()
+    }
+    fn legacy_snapshot(&self) -> DemoSnapshot {
         DemoSnapshot {
             stage: self.stage,
             evolution_used: self.evolution.used(),
@@ -588,7 +632,113 @@ impl DemoCombat {
         }
     }
 
+    fn project_content_snapshot(&self, b: &crate::duel::DuelCombat) -> DemoSnapshot {
+        let d = b.snapshot();
+        let mut s = self.legacy_snapshot();
+        s.stage = if b.stage().ordinal == 1 {
+            GrowthStage::One
+        } else {
+            GrowthStage::Two
+        };
+        s.ally = d.ally;
+        s.boss.health = d.enemy.health;
+        s.boss.max_health = d.enemy.max_health;
+        s.boss.guard = d.enemy.guard;
+        s.boss.status = d.enemy.status;
+        s.boss.action_counter = d.counter;
+        s.boss.phase = BossPhase::Nesting;
+        s.boss.pending_phase = None;
+        let action = &b.catalog.actions[b.intent_index()];
+        s.boss.next_move = match action.animations.first().map(|v| v.clip.as_str()) {
+            Some("borrow") => BossMove::BorrowFusang,
+            Some("rest") => BossMove::FoldedWingRest,
+            Some("cry") => BossMove::DazzlingCry,
+            Some("flurry") => BossMove::ThreeLegFlurry,
+            Some("sunfire") => BossMove::Sunfire,
+            _ => BossMove::ScorchPounce,
+        };
+        s.enemy_preview = b.enemy_preview();
+        s.battle_result = b.result();
+        s.turn = d.turn;
+        s.global_tick = b.global_tick();
+        s.zones = d.zones;
+        s.pending_events = if b.result() == BattleResult::InProgress {
+            b.pending_count()
+        } else {
+            0
+        };
+        s.phase = b.phase();
+        s.reserved_cards = b.reserved();
+        s.available_energy = b.available_energy();
+        s.reserved_energy = s.ally.spirit.saturating_sub(s.available_energy);
+        s.base_energy = b.stage().attributes.energy;
+        s.hand_limit = b.stage().attributes.hand_limit;
+        s.pending_choice = d.choice;
+        s.choice_locked = s.pending_choice.is_some();
+        s.ultimate_active = b.ultimate_active();
+        s.tutorial = None;
+        s.tutorial_finish_ms = 0;
+        s.evolution_active = d.evolving;
+        s.evolution_used = d.evolution_used;
+        s.evolution_remaining_ms = (d.evolution_remaining * 1000.).ceil() as u32;
+        s.card_catalog = b
+            .stage()
+            .deck
+            .iter()
+            .map(|e| {
+                let i = b.catalog.cards.iter().position(|c| c.id == e.card).unwrap();
+                let kind = CardKind::Content(i as u32);
+                CardDefinition {
+                    kind,
+                    name: kind.name(),
+                    cost: b.catalog.cards[i].cost,
+                    copies: e.copies,
+                }
+            })
+            .collect();
+        s.card_definition_count = s.card_catalog.len();
+        s.combo_stack = b
+            .combo_progress()
+            .iter()
+            .map(|id| {
+                CardKind::Content(b.catalog.cards.iter().position(|c| c.id == *id).unwrap() as u32)
+            })
+            .collect();
+        s.combo_remaining_ms = b.combo_remaining();
+        s.combos_used = [false; COMBO_COUNT];
+        s.combos_unlocked = [true; COMBO_COUNT];
+        s.combo_used = false;
+        s.combo_unlocked = true;
+        s
+    }
+    pub fn display_name(&self, kind: CardKind) -> &str {
+        if self.runtime_tutorial {
+            return &kind
+                .stage_one_content()
+                .expect("validated tutorial card")
+                .name;
+        }
+        kind.name()
+    }
+    pub fn is_runtime(&self) -> bool {
+        self.runtime_tutorial || self.duel.is_some()
+    }
+    /// Presentation identity for both the legacy-numbered tutorial and content cards.
+    pub fn presentation_card(&self, kind: CardKind) -> Option<&crate::content::CardDefinition> {
+        if self.runtime_tutorial {
+            kind.stage_one_content()
+        } else {
+            kind.content()
+        }
+    }
     pub fn reserved_energy(&self) -> u8 {
+        if let Some(b) = &self.duel {
+            return b
+                .snapshot()
+                .ally
+                .spirit
+                .saturating_sub(b.available_energy());
+        }
         self.event_queue
             .iter()
             .filter_map(|e| {
@@ -613,6 +763,9 @@ impl DemoCombat {
             .sum()
     }
     pub fn enemy_preview(&self) -> DamagePreview {
+        if let Some(b) = &self.duel {
+            return b.enemy_preview();
+        }
         let base = self.rules.damage(self.boss.next_move);
         let count = match self.boss.next_move {
             BossMove::ThreeLegFlurry => 3,
@@ -641,6 +794,9 @@ impl DemoCombat {
         }
     }
     pub fn card_damage_preview(&self, kind: CardKind) -> i32 {
+        if let (Some(b), Some(c)) = (&self.duel, kind.content()) {
+            return b.card_preview(c).first().copied().unwrap_or(0);
+        }
         attack_damage(
             self.card_base_damage(kind),
             self.attack_bonus(),
@@ -661,13 +817,26 @@ impl DemoCombat {
         self.tutorial
     }
     pub fn result(&self) -> BattleResult {
+        if let Some(b) = &self.duel {
+            return b.result();
+        }
         self.battle_result
     }
     pub fn turn(&self) -> u32 {
+        if let Some(b) = &self.duel {
+            return b.snapshot().turn;
+        }
         self.turn
     }
 
     pub fn stage(&self) -> GrowthStage {
+        if let Some(b) = &self.duel {
+            return if b.stage().ordinal == 1 {
+                GrowthStage::One
+            } else {
+                GrowthStage::Two
+            };
+        }
         self.stage
     }
     pub fn enemy_guard_preview(&self) -> i32 {
@@ -692,6 +861,9 @@ impl DemoCombat {
             }
     }
     pub fn available_energy(&self) -> u8 {
+        if let Some(b) = &self.duel {
+            return b.available_energy();
+        }
         self.ally.spirit.saturating_sub(self.reserved_energy())
     }
     pub fn set_combo_unlocked(&mut self, unlocked: bool) {
@@ -701,10 +873,16 @@ impl DemoCombat {
         self.combo.set_unlocked(id, unlocked);
     }
     pub fn ultimate_active(&self) -> bool {
+        if let Some(b) = &self.duel {
+            return b.ultimate_active();
+        }
         self.active
             .is_some_and(|a| a.command == QueuedEvent::Combo(ComboId::Ultimate))
     }
     pub fn phase(&self) -> CombatPhase {
+        if let Some(b) = &self.duel {
+            return b.phase();
+        }
         if self.battle_result != BattleResult::InProgress {
             CombatPhase::Finished
         } else if self.evolution_active() {
@@ -730,17 +908,42 @@ impl DemoCombat {
 
     /// Unaffordable cards remain inspectable; payment is checked on submission.
     pub fn can_begin_card_drag(&self, card_id: u64) -> bool {
+        if let Some(b) = &self.duel {
+            return !b.input_locked()
+                && b.snapshot().zones.hand.contains(&card_id)
+                && !b.reserved().contains(&card_id);
+        }
         self.validate_card_interaction(card_id).is_ok()
     }
 
     /// Read-only permission assuming the card's valid target.
     pub fn can_play_card(&self, card_id: u64) -> bool {
+        if let Some(b) = &self.duel {
+            return b.can_play(card_id);
+        }
         self.validate_card_interaction(card_id)
             .and_then(|kind| self.validate_card_payment(card_id, kind))
             .is_ok()
     }
 
     pub fn submit_card(&mut self, card_id: u64, target: Target) -> Result<(), CombatError> {
+        if let Some(b) = &mut self.duel {
+            let before = self.diagnostics.as_ref().map(|_| b.snapshot());
+            let expected = b.card(card_id).map(|c| match c.target.as_str() {
+                "enemy" => Target::Boss,
+                "area" => Target::PlayArea,
+                _ => Target::Ally,
+            });
+            let result = if expected != Some(target) {
+                Err(CombatError::InvalidTarget)
+            } else {
+                b.submit(card_id)
+            };
+            if let Some(log) = &self.diagnostics {
+                log.record(if result.is_ok(){"INFO"}else{"WARN"},if result.is_ok(){"combat.submit.accepted"}else{"combat.submit.rejected"},json!({"card_id":card_id,"target":target,"reason":result.as_ref().err(),"before":before,"after":b.snapshot()}));
+            }
+            return result;
+        }
         let before = self.diagnostics.as_ref().map(|_| self.diagnostic_state());
         let result = self.submit_card_inner(card_id, target);
         if let Some(log) = &self.diagnostics {
@@ -811,6 +1014,24 @@ impl DemoCombat {
     }
 
     pub fn advance_time(&mut self, delta_seconds: f32) -> Result<(), CombatError> {
+        if let Some(b) = &mut self.duel {
+            let before = self.diagnostics.as_ref().map(|_| b.snapshot());
+            let offset = b.pending_events().len();
+            let result = b.advance(delta_seconds);
+            if let Some(log) = &self.diagnostics {
+                for event in &b.pending_events()[offset..] {
+                    log.record("INFO", "combat.content.event", json!({"event":event}));
+                }
+                if b.pending_events().len() > offset || result.is_err() {
+                    log.record(
+                        "INFO",
+                        "combat.queue.resolved",
+                        json!({"before":before,"after":b.snapshot(),"error":result.as_ref().err()}),
+                    );
+                }
+            }
+            return result;
+        }
         if !delta_seconds.is_finite() || delta_seconds < 0.0 {
             if let Some(log) = &self.diagnostics {
                 log.record(
@@ -990,6 +1211,14 @@ impl DemoCombat {
     }
 
     pub fn end_turn(&mut self, turn_id: u32) -> Result<(), CombatError> {
+        if let Some(b) = &mut self.duel {
+            let before = self.diagnostics.as_ref().map(|_| b.snapshot());
+            let result = b.end_turn(turn_id);
+            if let Some(log) = &self.diagnostics {
+                log.record(if result.is_ok(){"INFO"}else{"WARN"},if result.is_ok(){"combat.turn.accepted"}else{"combat.turn.rejected"},json!({"requested_turn":turn_id,"reason":result.as_ref().err(),"before":before,"after":b.snapshot()}));
+            }
+            return result;
+        }
         let before = self.diagnostics.as_ref().map(|_| self.diagnostic_state());
         let result = self.end_turn_inner(turn_id);
         if let Some(log) = &self.diagnostics {
@@ -1173,6 +1402,7 @@ impl DemoCombat {
                 self.damage_boss(effect.damage);
                 self.draw_cards(effect.draw);
             }
+            CardKind::Content(_) => unreachable!("configured cards use the content runtime"),
             CardKind::BurnThought => {
                 self.open_choice(
                     ChoiceKind::ExhaustHand,
@@ -1387,6 +1617,9 @@ impl DemoCombat {
     }
 
     pub fn evolution_active(&self) -> bool {
+        if let Some(b) = &self.duel {
+            return b.snapshot().evolving;
+        }
         self.evolution.active()
     }
 
@@ -1513,6 +1746,14 @@ impl DemoCombat {
         );
     }
     pub fn choose_card(&mut self, request: u64, selected: u64) -> Result<(), CombatError> {
+        if let Some(b) = &mut self.duel {
+            let before = self.diagnostics.as_ref().map(|_| b.snapshot());
+            let result = b.choose(request, selected);
+            if let Some(log) = &self.diagnostics {
+                log.record(if result.is_ok(){"INFO"}else{"WARN"},"combat.choice.resolved",json!({"request":request,"selected":selected,"reason":result.as_ref().err(),"before":before,"after":b.snapshot()}));
+            }
+            return result;
+        }
         let c = self
             .pending_choice
             .clone()

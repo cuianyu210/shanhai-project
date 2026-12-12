@@ -97,6 +97,109 @@ impl CardText {
         result
     }
 
+    pub fn configured(
+        card: &crate::content::CardDefinition,
+        previews: Vec<i32>,
+        no_draw: bool,
+    ) -> Self {
+        use crate::content::{Effect, EffectTarget, StatusKind};
+        let mut result = Self {
+            fragments: Vec::new(),
+        };
+        let mut hit = 0;
+        for (index, e) in card.effects.iter().enumerate() {
+            if index > 0 {
+                result.push("\n");
+            }
+            match e {
+                Effect::Damage {
+                    amount,
+                    hits,
+                    exposed_bonus,
+                    weak_bonus,
+                } => {
+                    result.push(if card.target == "area" {
+                        "对所有敌人造成 "
+                    } else {
+                        "造成 "
+                    });
+                    for i in 0..*hits {
+                        if i > 0 {
+                            result.push(" / ");
+                        }
+                        let value = previews.get(hit).copied().unwrap_or(*amount);
+                        hit += 1;
+                        result.fragments.push(Fragment::Damage {
+                            value,
+                            change: value - amount,
+                        });
+                    }
+                    result.push(" 点伤害。");
+                    if *exposed_bonus > 0 {
+                        result.push(format!(
+                            "\n目标有易伤时，基础伤害 +{exposed_bonus}（满足时已计入）。"
+                        ));
+                    }
+                    if *weak_bonus > 0 {
+                        result.push(format!(
+                            "\n目标有虚弱时，基础伤害 +{weak_bonus}（满足时已计入）。"
+                        ));
+                    }
+                }
+                Effect::Shield { amount } => result.push(format!("获得 {amount} 点护盾。")),
+                Effect::Heal { amount } => result.push(format!("恢复 {amount} 点生命。")),
+                Effect::Energy { amount } => result.push(format!("获得 {amount} 点能量。")),
+                Effect::Draw { count } => result.push(format!("抽 {count} 张牌。")),
+                Effect::Scry { count } => result.push(format!(
+                    "查看牌库顶 {count} 张，选 1 张入手，其余原序置底。"
+                )),
+                Effect::ExhaustChoice => result.push("消耗另一张手牌。"),
+                Effect::Status {
+                    target,
+                    status,
+                    amount,
+                } => match status {
+                    StatusKind::Hunt => {
+                        result.push(format!("接下来 {amount} 次攻击，每段伤害 +3。"))
+                    }
+                    StatusKind::Radiance => {
+                        result.push(format!("接下来 {amount} 次攻击，每段伤害 +2。"))
+                    }
+                    StatusKind::Retain => result.push(if *amount == 1 {
+                        "本回合结束时保留全部手牌。".into()
+                    } else {
+                        format!("接下来 {amount} 次回合结束时保留全部手牌。")
+                    }),
+                    StatusKind::NoDraw => result.push("本回合无法再抽牌或滤抽。"),
+                    StatusKind::Weak | StatusKind::Exposed => result.push(format!(
+                        "{} {amount} 次{}。",
+                        if *target == EffectTarget::Own {
+                            "己方获得"
+                        } else {
+                            "施加"
+                        },
+                        if *status == StatusKind::Weak {
+                            "虚弱"
+                        } else {
+                            "易伤"
+                        }
+                    )),
+                },
+            }
+        }
+        if card.exhaust {
+            result.push("\n消耗。");
+        }
+        if no_draw
+            && card
+                .effects
+                .iter()
+                .any(|e| matches!(e, Effect::Draw { .. } | Effect::Scry { .. }))
+        {
+            result.push("\n[color=#a44765]本回合抽牌无效[/color]");
+        }
+        result
+    }
     fn push(&mut self, text: impl Into<String>) {
         self.fragments.push(Fragment::Text(text.into()));
     }

@@ -154,13 +154,16 @@ impl ChoiceUi {
         }
         self.request = choice;
         let Some(request) = &self.request else { return };
-        self.title.set_text(match request.kind {
-            ChoiceKind::Scry => "窥隙 · 选1张入手",
-            ChoiceKind::ExhaustHand if snapshot.ally.status.no_draw => {
-                "焚念引灵 · 选1张消耗（本回合禁抽）"
-            }
-            ChoiceKind::ExhaustHand => "焚念引灵 · 选1张消耗",
-        });
+        let source = b
+            .card_kind(request.source_card)
+            .map(|kind| b.display_name(kind))
+            .unwrap_or("");
+        let instruction = match request.kind {
+            ChoiceKind::Scry => "选1张入手",
+            ChoiceKind::ExhaustHand if snapshot.ally.status.no_draw => "选1张消耗（本回合禁抽）",
+            ChoiceKind::ExhaustHand => "选1张消耗",
+        };
+        self.title.set_text(&format!("{source} · {instruction}"));
         for (id, (option, face)) in request.candidates.iter().zip(&mut self.options) {
             let card = option.get_node_as::<Control>("Preview");
             face.refresh(b);

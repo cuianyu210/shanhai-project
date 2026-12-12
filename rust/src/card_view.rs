@@ -19,7 +19,7 @@ pub(crate) struct CardFace {
 impl CardFace {
     pub fn new(card: &mut Gd<Control>, battle: &DemoCombat, kind: CardKind) -> Self {
         card.get_node_as::<Label>("CardContainer/TitleLabel")
-            .set_text(kind.name());
+            .set_text(battle.display_name(kind));
         card.get_node_as::<Label>("CardContainer/TypePlaque/TypeLabel")
             .set_text(kind.category());
         card.get_node_as::<Label>("CardContainer/TypePlaque/TypeLabel")
@@ -62,15 +62,42 @@ impl CardFace {
     pub fn refresh(&mut self, battle: &DemoCombat) {
         let kind = self.kind;
         if self.stage != Some(battle.stage()) {
-            self.portrait.set_texture(&load::<Texture2D>(&format!(
-                "res://images/cards/portraits/{}{}.svg",
-                if kind.upgraded(battle.stage()) {
-                    "stage2/"
-                } else {
-                    ""
-                },
-                kind.asset_id()
-            )));
+            let path = battle
+                .presentation_card(kind)
+                .map(|c| c.portrait.clone())
+                .unwrap_or_else(|| {
+                    format!(
+                        "res://images/cards/portraits/{}{}.svg",
+                        if kind.upgraded(battle.stage()) {
+                            "stage2/"
+                        } else {
+                            ""
+                        },
+                        kind.asset_id()
+                    )
+                });
+            self.portrait.set_texture(&load::<Texture2D>(&path));
+            if battle.presentation_card(kind).is_some() {
+                self.portrait.set_texture_filter(
+                    godot::classes::canvas_item::TextureFilter::LINEAR_WITH_MIPMAPS,
+                );
+            }
+            let foil = battle
+                .duel
+                .as_ref()
+                .map(|b| b.stage().presentation.foil.as_str())
+                .unwrap_or("");
+            if kind.content().is_some() && matches!(foil, "gold" | "rainbow") {
+                let mut material = godot::classes::ShaderMaterial::new_gd();
+                material.set_shader(&load::<godot::classes::Shader>(
+                    "res://shaders/card_foil.gdshader",
+                ));
+                material.set_shader_parameter("rainbow", &(foil == "rainbow").to_variant());
+                self.portrait.set_material(&material);
+            } else {
+                self.portrait
+                    .set_material(Gd::<godot::classes::Material>::null_arg());
+            }
             self.stage = Some(battle.stage());
         }
         let text = format!(

@@ -31,6 +31,7 @@ pub enum CardKind {
     BurnThought = 13,
     HiddenClaw = 14,
     CoiledResolve = 15,
+    Content(u32),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
@@ -61,7 +62,37 @@ pub struct CardEffects {
 }
 
 impl CardKind {
+    pub fn content(self) -> Option<&'static crate::content::CardDefinition> {
+        match self {
+            Self::Content(i) => crate::content::runtime_catalog().cards.get(i as usize),
+            _ => None,
+        }
+    }
+    pub fn numeric_id(self) -> i64 {
+        match self {
+            Self::Content(i) => 1000 + i64::from(i),
+            Self::RedClaw => 0,
+            Self::HornCharge => 1,
+            Self::StoneRend => 2,
+            Self::FiveTailSweep => 3,
+            Self::TailGuard => 4,
+            Self::FiveTailWall => 5,
+            Self::WoundLick => 6,
+            Self::FierceClaw => 7,
+            Self::StoneCry => 8,
+            Self::FindOpening => 9,
+            Self::TrailPounce => 10,
+            Self::ReadTheWind => 11,
+            Self::GatherEssence => 12,
+            Self::BurnThought => 13,
+            Self::HiddenClaw => 14,
+            Self::CoiledResolve => 15,
+        }
+    }
     pub fn upgraded(self, stage: GrowthStage) -> bool {
+        if self.content().is_some() {
+            return stage == GrowthStage::Two;
+        }
         stage == GrowthStage::Two
             && !matches!(
                 self,
@@ -74,9 +105,17 @@ impl CardKind {
     }
     /// Stable resource/test identifier; existing discriminants must never be renumbered.
     pub fn asset_id(self) -> u8 {
-        self as u8
+        self.numeric_id() as u8
     }
     pub fn definition(self) -> CardDefinition {
+        if let Some(c) = self.content() {
+            return CardDefinition {
+                kind: self,
+                name: &c.name,
+                copies: 0,
+                cost: c.cost,
+            };
+        }
         starter_card_definitions()
             .into_iter()
             .find(|d| d.kind == self)
@@ -89,6 +128,9 @@ impl CardKind {
         self.definition().cost
     }
     pub fn exhausts(self) -> bool {
+        if let Some(c) = self.content() {
+            return c.exhaust;
+        }
         matches!(self, Self::GatherEssence | Self::ReadTheWind)
     }
     pub fn damage_at(self, stage: GrowthStage) -> i32 {
@@ -108,6 +150,38 @@ impl CardKind {
         let evolved = stage == GrowthStage::Two;
         let pair = |one, two| if evolved { two } else { one };
         let mut e = CardEffects::default();
+        if let Some(c) = self.content() {
+            for effect in &c.effects {
+                use crate::content::{Effect, StatusKind};
+                match effect {
+                    Effect::Damage {
+                        amount,
+                        exposed_bonus,
+                        weak_bonus,
+                        ..
+                    } => {
+                        e.damage = *amount;
+                        e.exposed_bonus = *exposed_bonus;
+                        e.weak_bonus = *weak_bonus;
+                    }
+                    Effect::Shield { amount } => e.shield = *amount,
+                    Effect::Heal { amount } => e.heal = *amount,
+                    Effect::Energy { amount } => e.energy = *amount,
+                    Effect::Draw { count } => e.draw = *count,
+                    Effect::Scry { count } => e.scry = *count,
+                    Effect::Status { status, amount, .. } => match status {
+                        StatusKind::Hunt => e.hunt = *amount,
+                        StatusKind::Weak => e.weak = *amount,
+                        StatusKind::Exposed => e.exposed = *amount,
+                        StatusKind::Retain => e.retain = *amount,
+                        _ => {}
+                    },
+                    _ => {}
+                }
+            }
+            return e;
+        }
+
         match self {
             RedClaw => {
                 e.damage = pair(6, 9);
@@ -151,6 +225,7 @@ impl CardKind {
             }
             BurnThought => e.draw = 2,
             ReadTheWind => e.draw = 3,
+            Content(_) => unreachable!(),
             GatherEssence => {
                 e.energy = 2;
                 e.self_exposed = 1;
@@ -159,6 +234,13 @@ impl CardKind {
         e
     }
     pub fn target(self) -> Target {
+        if let Some(c) = self.content() {
+            return match c.target.as_str() {
+                "enemy" => Target::Boss,
+                "area" => Target::PlayArea,
+                _ => Target::Ally,
+            };
+        }
         match self {
             Self::FiveTailSweep => Target::PlayArea,
             Self::TailGuard
@@ -173,6 +255,9 @@ impl CardKind {
         }
     }
     pub fn is_attack(self) -> bool {
+        if let Some(c) = self.content() {
+            return c.category == crate::content::CardCategory::Attack;
+        }
         matches!(
             self,
             Self::RedClaw
@@ -184,6 +269,13 @@ impl CardKind {
         )
     }
     pub fn category(self) -> &'static str {
+        if let Some(c) = self.content() {
+            return match c.category {
+                crate::content::CardCategory::Attack => "攻击",
+                crate::content::CardCategory::Defense => "防御",
+                crate::content::CardCategory::Skill => "技能",
+            };
+        }
         if self.is_attack() {
             "攻击"
         } else if matches!(
@@ -196,6 +288,9 @@ impl CardKind {
         }
     }
     pub fn animation(self) -> &'static str {
+        if let Some(c) = self.content() {
+            return &c.animation;
+        }
         match self {
             Self::RedClaw | Self::StoneRend | Self::HiddenClaw => "claw",
             Self::HornCharge => "horn",
@@ -206,6 +301,28 @@ impl CardKind {
             Self::FierceClaw | Self::StoneCry => "cry",
             _ => "watch",
         }
+    }
+    pub fn stage_one_content(self) -> Option<&'static crate::content::CardDefinition> {
+        let id = match self {
+            Self::RedClaw => "red_claw",
+            Self::HornCharge => "horn_charge",
+            Self::StoneRend => "stone_rend",
+            Self::FiveTailSweep => "five_tail_sweep",
+            Self::TailGuard => "tail_guard",
+            Self::FiveTailWall => "five_tail_wall",
+            Self::WoundLick => "wound_lick",
+            Self::FierceClaw => "fierce_claw",
+            Self::StoneCry => "stone_cry",
+            Self::FindOpening => "find_opening",
+            Self::TrailPounce => "trail_pounce",
+            Self::ReadTheWind => "read_wind",
+            Self::GatherEssence => "gather",
+            Self::BurnThought => "burn",
+            Self::HiddenClaw => "hidden_claw",
+            Self::CoiledResolve => "coiled",
+            Self::Content(_) => return self.content(),
+        };
+        crate::content::runtime_catalog().card(&format!("zheng.one.{id}"))
     }
 }
 
@@ -349,6 +466,10 @@ impl SeededRng {
         value = (value ^ (value >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
         value = (value ^ (value >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
         value ^ (value >> 31)
+    }
+
+    pub(crate) fn range(&mut self, bound: usize) -> usize {
+        self.index(bound)
     }
 
     fn index(&mut self, bound: usize) -> usize {

@@ -1,0 +1,45 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://images/backgrounds/tanggu_painted/battlefield.png" id="painting"]
+[ext_resource type="Texture2D" path="res://images/backgrounds/tanggu_painted/mist.png" id="mist"]
+[ext_resource type="Texture2D" path="res://images/backgrounds/tanggu_painted/motes.png" id="motes"]
+
+[sub_resource type="Animation" id="ambient"]
+resource_name = "Ambient"
+length = 24.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/path = NodePath("SeaMist:position")
+tracks/0/keys = {"times": PackedFloat32Array(0,12,24), "transitions": PackedFloat32Array(1,1,1), "update": 0, "values": [Vector2(-400,530),Vector2(-355,525),Vector2(-400,530)]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("NearMotes:position")
+tracks/1/keys = {"times": PackedFloat32Array(0,12,24), "transitions": PackedFloat32Array(1,1,1), "update": 0, "values": [Vector2(0,100),Vector2(-8,88),Vector2(0,100)]}
+
+[sub_resource type="AnimationLibrary" id="library"]
+_data = {"Ambient": SubResource("ambient")}
+
+[node name="TangguPainted" type="Node2D"]
+texture_filter = 3
+metadata/design_size = Vector2(1600,900)
+metadata/ground_surface_y = 750.0
+
+[node name="Artwork" type="Sprite2D" parent="."]
+position = Vector2(-640,-260)
+texture = ExtResource("painting")
+centered = false
+
+[node name="SeaMist" type="Sprite2D" parent="."]
+position = Vector2(-400,530)
+texture = ExtResource("mist")
+centered = false
+
+[node name="Foreground" type="Node2D" parent="."]
+
+[node name="NearMotes" type="Sprite2D" parent="."]
+position = Vector2(0,100)
+texture = ExtResource("motes")
+centered = false
+
+[node name="AmbientAnimation" type="AnimationPlayer" parent="."]
+libraries = {"": SubResource("library")}
+autoplay = "Ambient"

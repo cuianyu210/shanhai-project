@@ -1,6 +1,6 @@
 [gd_scene load_steps=7 format=3 uid="uid://tonykfh46fni"]
 
-[ext_resource type="PackedScene" path="res://scenes/backgrounds/tanggu_fusang.tscn" id="1_background"]
+[ext_resource type="PackedScene" path="res://scenes/backgrounds/tanggu_painted.tscn" id="1_background"]
 [ext_resource type="PackedScene" path="res://scenes/combat/combat_ui.tscn" id="2_ui"]
 [ext_resource type="PackedScene" path="res://scenes/combat/radial_blur.tscn" id="3_blur"]
 [ext_resource type="PackedScene" path="res://scenes/ui/proceed_button.tscn" id="4_proceed"]

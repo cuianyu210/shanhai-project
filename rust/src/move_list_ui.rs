@@ -17,6 +17,8 @@ pub struct MoveListUi {
     panel: Gd<Panel>,
     stage_label: Gd<Label>,
     effects: Vec<Gd<Label>>,
+    content_key: String,
+    content_rows: Vec<Gd<Panel>>,
 }
 
 fn label(
@@ -230,6 +232,8 @@ impl MoveListUi {
             panel,
             stage_label,
             effects,
+            content_key: String::new(),
+            content_rows: Vec::new(),
         }
     }
     pub fn is_open(&self) -> bool {
@@ -247,6 +251,105 @@ impl MoveListUi {
             parent.move_child(&self.overlay, -1);
         }
     }
+    pub fn configure(&mut self, battle: &crate::combat::DemoCombat) {
+        let key = if let Some(b) = &battle.duel {
+            b.stage().id.clone()
+        } else if battle.is_runtime() {
+            "tutorial".into()
+        } else {
+            String::new()
+        };
+        if key == self.content_key {
+            return;
+        }
+        self.content_key = key.clone();
+        for mut row in self.content_rows.drain(..) {
+            self.panel.remove_child(&row);
+            row.queue_free();
+        }
+        for i in 0..4 {
+            self.panel
+                .get_node_as::<Panel>(&format!("Row{i}"))
+                .set_visible(key.is_empty());
+        }
+        self.panel
+            .get_node_as::<Label>("Notes")
+            .set_visible(key.is_empty());
+        if key.is_empty() {
+            return;
+        }
+        let catalog = crate::content::runtime_catalog();
+        let stage = if let Some(b) = &battle.duel {
+            b.stage()
+        } else {
+            catalog.stage("zheng.one").unwrap()
+        };
+        self.stage_label
+            .set_text(&format!("当前形态 · 第 {} 阶段", stage.ordinal));
+        for (i, id) in stage.combos.iter().enumerate() {
+            let recipe = catalog.combo(id).unwrap();
+            let row = make_panel(
+                &mut self.panel.clone().upcast(),
+                &format!("ContentRow{i}"),
+                Vector2::new(30., 138. + i as f32 * 89.),
+                Vector2::new(1320., 82.),
+                Color::from_rgb(0.065, 0.115, 0.14),
+                Color::from_rgb(0.2, 0.35, 0.36),
+            );
+            let mut parent = row.clone().upcast();
+            label(
+                &mut parent,
+                "Name",
+                &recipe.name,
+                Vector2::new(18., 6.),
+                Vector2::new(295., 32.),
+                25,
+            );
+            let names: Vec<_> = recipe
+                .sequence
+                .iter()
+                .map(|id| {
+                    let c = catalog.card(id).unwrap();
+                    format!("{} [{}]", c.name, c.cost)
+                })
+                .collect();
+            label(
+                &mut parent,
+                "Sequence",
+                &names.join(" → "),
+                Vector2::new(320., 6.),
+                Vector2::new(970., 32.),
+                23,
+            );
+            let cost: u32 = recipe
+                .sequence
+                .iter()
+                .map(|id| u32::from(catalog.card(id).unwrap().cost))
+                .sum();
+            label(
+                &mut parent,
+                "Cost",
+                &format!("合计 {cost} 能量"),
+                Vector2::new(18., 43.),
+                Vector2::new(280., 28.),
+                20,
+            );
+            let descriptions: Vec<_> = recipe
+                .effects
+                .iter()
+                .map(|cue| crate::content::effect_summary(&cue.effect))
+                .collect();
+            label(
+                &mut parent,
+                "Effect",
+                &descriptions.join(" · "),
+                Vector2::new(320., 43.),
+                Vector2::new(980., 30.),
+                19,
+            );
+            self.content_rows.push(row);
+        }
+    }
     pub fn update(&mut self, size: Vector2, s: &DemoSnapshot) {
         self.overlay.set_size(size);
         let scale = ((size.x - 32.) / 1380.)
@@ -259,6 +362,9 @@ impl MoveListUi {
             self.close();
         }
         if !self.is_open() {
+            return;
+        }
+        if !self.content_key.is_empty() {
             return;
         }
         self.stage_label.set_text(if s.stage == GrowthStage::Two {

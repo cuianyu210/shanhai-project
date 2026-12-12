@@ -147,7 +147,7 @@ async function main(){
      await sharp({create:{width:size*4,height:size*Math.ceil(n/4),channels:4,background:'#00000000'}}).composite(overlays).png().toFile(path.join(dir,action+'.png'));
    }
    fs.mkdirSync(path.join(root,'scenes/creatures'),{recursive:true});
-   fs.writeFileSync(path.join(root,'scenes/creatures',name+'.tscn'),scene(name,clips,size));
+   if(process.argv.includes('--write-scenes')) fs.writeFileSync(path.join(root,'scenes/creatures',name+'.tscn'),scene(name,clips,size));
  }
  if(process.argv.includes('--stage2-only')){
    fs.writeFileSync(path.join(root,'images/creatures/manifest.json'),JSON.stringify(motions,null,2));

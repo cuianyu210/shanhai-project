@@ -1,0 +1,1698 @@
+{
+  "version": 1,
+  "creatures": [
+    {
+      "id": "zheng",
+      "name": "狰",
+      "stages": [
+        "zheng.one",
+        "zheng.two"
+      ]
+    },
+    {
+      "id": "jinwu",
+      "name": "金乌",
+      "stages": [
+        "jinwu.final"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "zheng.one",
+      "owner": "zheng",
+      "ordinal": 1,
+      "attributes": {
+        "health": 60,
+        "energy": 3,
+        "draw": 5,
+        "hand_limit": 10
+      },
+      "deck": [
+        {
+          "card": "zheng.one.red_claw",
+          "copies": 2
+        },
+        {
+          "card": "zheng.one.horn_charge",
+          "copies": 2
+        },
+        {
+          "card": "zheng.one.stone_rend",
+          "copies": 1
+        },
+        {
+          "card": "zheng.one.five_tail_sweep",
+          "copies": 1
+        },
+        {
+          "card": "zheng.one.tail_guard",
+          "copies": 2
+        },
+        {
+          "card": "zheng.one.five_tail_wall",
+          "copies": 1
+        },
+        {
+          "card": "zheng.one.wound_lick",
+          "copies": 1
+        },
+        {
+          "card": "zheng.one.fierce_claw",
+          "copies": 2
+        },
+        {
+          "card": "zheng.one.stone_cry",
+          "copies": 1
+        },
+        {
+          "card": "zheng.one.find_opening",
+          "copies": 1
+        },
+        {
+          "card": "zheng.one.trail_pounce",
+          "copies": 1
+        },
+        {
+          "card": "zheng.one.read_wind",
+          "copies": 1
+        },
+        {
+          "card": "zheng.one.gather",
+          "copies": 1
+        },
+        {
+          "card": "zheng.one.burn",
+          "copies": 1
+        },
+        {
+          "card": "zheng.one.hidden_claw",
+          "copies": 1
+        },
+        {
+          "card": "zheng.one.coiled",
+          "copies": 1
+        }
+      ],
+      "combos": [
+        "zheng.one.normal",
+        "zheng.one.ultimate",
+        "zheng.one.fortify",
+        "zheng.one.fracture",
+        "zheng.one.cover",
+        "zheng.one.riposte"
+      ],
+      "actions": [],
+      "next": "zheng.two",
+      "playable": true,
+      "presentation": {
+        "scene": "res://scenes/creatures/zheng_young.tscn",
+        "animations": [
+          "idle",
+          "claw",
+          "horn",
+          "sweep",
+          "guard",
+          "heal",
+          "cry",
+          "pounce",
+          "watch",
+          "hit",
+          "victory",
+          "defeat",
+          "charge",
+          "breath"
+        ],
+        "foil": ""
+      }
+    },
+    {
+      "id": "zheng.two",
+      "owner": "zheng",
+      "ordinal": 2,
+      "attributes": {
+        "health": 60,
+        "energy": 3,
+        "draw": 5,
+        "hand_limit": 10
+      },
+      "deck": [
+        {
+          "card": "zheng.two.bite",
+          "copies": 2
+        },
+        {
+          "card": "zheng.two.press",
+          "copies": 2
+        },
+        {
+          "card": "zheng.two.bind",
+          "copies": 2
+        },
+        {
+          "card": "zheng.two.tail",
+          "copies": 2
+        },
+        {
+          "card": "zheng.two.gouge",
+          "copies": 2
+        },
+        {
+          "card": "zheng.two.roar",
+          "copies": 2
+        },
+        {
+          "card": "zheng.two.coil",
+          "copies": 2
+        },
+        {
+          "card": "zheng.two.brace",
+          "copies": 2
+        },
+        {
+          "card": "zheng.two.breathe",
+          "copies": 1
+        },
+        {
+          "card": "zheng.two.listen",
+          "copies": 1
+        },
+        {
+          "card": "zheng.two.recover",
+          "copies": 1
+        },
+        {
+          "card": "zheng.two.crouch",
+          "copies": 1
+        }
+      ],
+      "combos": [
+        "zheng.two.rend",
+        "zheng.two.quake",
+        "zheng.two.bind_bite",
+        "zheng.two.fortify",
+        "zheng.two.cover",
+        "zheng.two.ultimate"
+      ],
+      "actions": [],
+      "playable": true,
+      "presentation": {
+        "scene": "res://scenes/creatures/zheng_duel.tscn",
+        "animations": [
+          "idle",
+          "bite",
+          "bind",
+          "charge",
+          "horn",
+          "sweep",
+          "guard",
+          "heal",
+          "cry",
+          "pounce",
+          "watch",
+          "hit",
+          "victory",
+          "defeat"
+        ],
+        "foil": "gold"
+      }
+    },
+    {
+      "id": "jinwu.final",
+      "owner": "jinwu",
+      "ordinal": 4,
+      "attributes": {
+        "health": 320,
+        "energy": 0,
+        "draw": 0,
+        "hand_limit": 0
+      },
+      "deck": [],
+      "combos": [],
+      "actions": [
+        "jinwu.pounce",
+        "jinwu.cry",
+        "jinwu.borrow",
+        "jinwu.flurry",
+        "jinwu.sunfire",
+        "jinwu.rest",
+        "jinwu.combo_pounce",
+        "jinwu.combo_aura",
+        "jinwu.combo_chase",
+        "jinwu.ultimate"
+      ],
+      "playable": false,
+      "presentation": {
+        "scene": "res://scenes/creatures/jinwu_final.tscn",
+        "animations": [
+          "idle",
+          "pounce",
+          "cry",
+          "borrow",
+          "flurry",
+          "sunfire",
+          "rest",
+          "hit",
+          "defeat",
+          "ultimate"
+        ],
+        "foil": "rainbow"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "zheng.one.red_claw",
+      "owner": "zheng",
+      "name": "挥爪",
+      "cost": 1,
+      "category": "attack",
+      "target": "enemy",
+      "effects": [
+        {
+          "op": "damage",
+          "amount": 6,
+          "hits": 1
+        }
+      ],
+      "exhaust": false,
+      "animation": "claw",
+      "portrait": "res://images/cards/duel/stage1/red_claw.png"
+    },
+    {
+      "id": "zheng.one.horn_charge",
+      "owner": "zheng",
+      "name": "顶撞",
+      "cost": 2,
+      "category": "attack",
+      "target": "enemy",
+      "effects": [
+        {
+          "op": "damage",
+          "amount": 14,
+          "hits": 1
+        }
+      ],
+      "exhaust": false,
+      "animation": "horn",
+      "portrait": "res://images/cards/duel/stage1/horn_charge.png"
+    },
+    {
+      "id": "zheng.one.stone_rend",
+      "owner": "zheng",
+      "name": "撕裂",
+      "cost": 1,
+      "category": "attack",
+      "target": "enemy",
+      "effects": [
+        {
+          "op": "damage",
+          "amount": 4,
+          "hits": 1
+        },
+        {
+          "op": "status",
+          "status": "exposed",
+          "amount": 1,
+          "target": "enemy"
+        }
+      ],
+      "exhaust": false,
+      "animation": "claw",
+      "portrait": "res://images/cards/duel/stage1/stone_rend.png"
+    },
+    {
+      "id": "zheng.one.five_tail_sweep",
+      "owner": "zheng",
+      "name": "横扫",
+      "cost": 2,
+      "category": "attack",
+      "target": "area",
+      "effects": [
+        {
+          "op": "damage",
+          "amount": 10,
+          "hits": 1
+        }
+      ],
+      "exhaust": false,
+      "animation": "sweep",
+      "portrait": "res://images/cards/duel/stage1/five_tail_sweep.png"
+    },
+    {
+      "id": "zheng.one.tail_guard",
+      "owner": "zheng",
+      "name": "盘尾",
+      "cost": 1,
+      "category": "defense",
+      "target": "own",
+      "effects": [
+        {
+          "op": "shield",
+          "amount": 6
+        }
+      ],
+      "exhaust": false,
+      "animation": "guard",
+      "portrait": "res://images/cards/duel/stage1/tail_guard.png"
+    },
+    {
+      "id": "zheng.one.five_tail_wall",
+      "owner": "zheng",
+      "name": "护身",
+      "cost": 2,
+      "category": "defense",
+      "target": "own",
+      "effects": [
+        {
+          "op": "shield",
+          "amount": 14
+        }
+      ],
+      "exhaust": false,
+      "animation": "guard",
+      "portrait": "res://images/cards/duel/stage1/five_tail_wall.png"
+    },
+    {
+      "id": "zheng.one.wound_lick",
+      "owner": "zheng",
+      "name": "调息",
+      "cost": 1,
+      "category": "skill",
+      "target": "own",
+      "effects": [
+        {
+          "op": "heal",
+          "amount": 5
+        }
+      ],
+      "exhaust": false,
+      "animation": "breath",
+      "portrait": "res://images/cards/duel/stage1/wound_lick.png"
+    },
+    {
+      "id": "zheng.one.fierce_claw",
+      "owner": "zheng",
+      "name": "蓄力",
+      "cost": 0,
+      "category": "skill",
+      "target": "own",
+      "effects": [
+        {
+          "op": "status",
+          "status": "hunt",
+          "amount": 2,
+          "target": "own"
+        }
+      ],
+      "exhaust": false,
+      "animation": "charge",
+      "portrait": "res://images/cards/duel/stage1/fierce_claw.png"
+    },
+    {
+      "id": "zheng.one.stone_cry",
+      "owner": "zheng",
+      "name": "咆哮",
+      "cost": 1,
+      "category": "skill",
+      "target": "enemy",
+      "effects": [
+        {
+          "op": "status",
+          "status": "weak",
+          "amount": 2,
+          "target": "enemy"
+        }
+      ],
+      "exhaust": false,
+      "animation": "cry",
+      "portrait": "res://images/cards/duel/stage1/stone_cry.png"
+    },
+    {
+      "id": "zheng.one.find_opening",
+      "owner": "zheng",
+      "name": "窥探",
+      "cost": 1,
+      "category": "skill",
+      "target": "enemy",
+      "effects": [
+        {
+          "op": "status",
+          "status": "exposed",
+          "amount": 1,
+          "target": "enemy"
+        },
+        {
+          "op": "scry",
+          "count": 3
+        }
+      ],
+      "exhaust": false,
+      "animation": "watch",
+      "portrait": "res://images/cards/duel/stage1/find_opening.png"
+    },
+    {
+      "id": "zheng.one.trail_pounce",
+      "owner": "zheng",
+      "name": "追扑",
+      "cost": 1,
+      "category": "attack",
+      "target": "enemy",
+      "effects": [
+        {
+          "op": "damage",
+          "amount": 3,
+          "hits": 1
+        },
+        {
+          "op": "draw",
+          "count": 1
+        }
+      ],
+      "exhaust": false,
+      "animation": "pounce",
+      "portrait": "res://images/cards/duel/stage1/trail_pounce.png"
+    },
+    {
+      "id": "zheng.one.read_wind",
+      "owner": "zheng",
+      "name": "侧耳",
+      "cost": 0,
+      "category": "skill",
+      "target": "own",
+      "effects": [
+        {
+          "op": "draw",
+          "count": 3
+        },
+        {
+          "op": "status",
+          "status": "no_draw",
+          "amount": 1,
+          "target": "own"
+        }
+      ],
+      "exhaust": true,
+      "animation": "watch",
+      "portrait": "res://images/cards/duel/stage1/read_wind.png"
+    },
+    {
+      "id": "zheng.one.gather",
+      "owner": "zheng",
+      "name": "吐纳",
+      "cost": 0,
+      "category": "skill",
+      "target": "own",
+      "effects": [
+        {
+          "op": "energy",
+          "amount": 2
+        },
+        {
+          "op": "status",
+          "status": "exposed",
+          "amount": 1,
+          "target": "own"
+        }
+      ],
+      "exhaust": true,
+      "animation": "breath",
+      "portrait": "res://images/cards/duel/stage1/gather.png"
+    },
+    {
+      "id": "zheng.one.burn",
+      "owner": "zheng",
+      "name": "凝神",
+      "cost": 1,
+      "category": "skill",
+      "target": "own",
+      "effects": [
+        {
+          "op": "exhaust_choice"
+        },
+        {
+          "op": "draw",
+          "count": 2
+        }
+      ],
+      "exhaust": false,
+      "animation": "watch",
+      "portrait": "res://images/cards/duel/stage1/burn.png"
+    },
+    {
+      "id": "zheng.one.hidden_claw",
+      "owner": "zheng",
+      "name": "伏击",
+      "cost": 1,
+      "category": "attack",
+      "target": "enemy",
+      "effects": [
+        {
+          "op": "damage",
+          "amount": 4,
+          "hits": 1
+        },
+        {
+          "op": "status",
+          "status": "retain",
+          "amount": 1,
+          "target": "own"
+        }
+      ],
+      "exhaust": false,
+      "animation": "claw",
+      "portrait": "res://images/cards/duel/stage1/hidden_claw.png"
+    },
+    {
+      "id": "zheng.one.coiled",
+      "owner": "zheng",
+      "name": "敛尾",
+      "cost": 1,
+      "category": "defense",
+      "target": "own",
+      "effects": [
+        {
+          "op": "shield",
+          "amount": 4
+        },
+        {
+          "op": "status",
+          "status": "retain",
+          "amount": 1,
+          "target": "own"
+        }
+      ],
+      "exhaust": false,
+      "animation": "guard",
+      "portrait": "res://images/cards/duel/stage1/coiled.png"
+    },
+    {
+      "id": "zheng.two.bite",
+      "owner": "zheng",
+      "name": "撕咬",
+      "cost": 1,
+      "category": "attack",
+      "target": "enemy",
+      "effects": [
+        {
+          "op": "damage",
+          "amount": 5,
+          "hits": 2
+        },
+        {
+          "op": "status",
+          "status": "exposed",
+          "amount": 1,
+          "target": "enemy"
+        }
+      ],
+      "exhaust": false,
+      "animation": "bite",
+      "portrait": "res://images/cards/duel/bite.png"
+    },
+    {
+      "id": "zheng.two.press",
+      "owner": "zheng",
+      "name": "扑压",
+      "cost": 1,
+      "category": "attack",
+      "target": "enemy",
+      "effects": [
+        {
+          "op": "damage",
+          "amount": 8,
+          "hits": 1
+        },
+        {
+          "op": "shield",
+          "amount": 4
+        }
+      ],
+      "exhaust": false,
+      "animation": "pounce",
+      "portrait": "res://images/cards/duel/press.png"
+    },
+    {
+      "id": "zheng.two.bind",
+      "owner": "zheng",
+      "name": "卷缠",
+      "cost": 1,
+      "category": "skill",
+      "target": "enemy",
+      "effects": [
+        {
+          "op": "shield",
+          "amount": 6
+        },
+        {
+          "op": "status",
+          "status": "weak",
+          "amount": 1,
+          "target": "enemy"
+        }
+      ],
+      "exhaust": false,
+      "animation": "bind",
+      "portrait": "res://images/cards/duel/bind.png"
+    },
+    {
+      "id": "zheng.two.tail",
+      "owner": "zheng",
+      "name": "甩尾",
+      "cost": 1,
+      "category": "attack",
+      "target": "area",
+      "effects": [
+        {
+          "op": "damage",
+          "amount": 9,
+          "hits": 1
+        }
+      ],
+      "exhaust": false,
+      "animation": "sweep",
+      "portrait": "res://images/cards/duel/tail.png"
+    },
+    {
+      "id": "zheng.two.gouge",
+      "owner": "zheng",
+      "name": "凿击",
+      "cost": 2,
+      "category": "attack",
+      "target": "enemy",
+      "effects": [
+        {
+          "op": "damage",
+          "amount": 20,
+          "hits": 1,
+          "exposed_bonus": 6
+        }
+      ],
+      "exhaust": false,
+      "animation": "horn",
+      "portrait": "res://images/cards/duel/gouge.png"
+    },
+    {
+      "id": "zheng.two.roar",
+      "owner": "zheng",
+      "name": "震吼",
+      "cost": 1,
+      "category": "skill",
+      "target": "enemy",
+      "effects": [
+        {
+          "op": "status",
+          "status": "weak",
+          "amount": 2,
+          "target": "enemy"
+        },
+        {
+          "op": "status",
+          "status": "exposed",
+          "amount": 1,
+          "target": "enemy"
+        }
+      ],
+      "exhaust": false,
+      "animation": "cry",
+      "portrait": "res://images/cards/duel/roar.png"
+    },
+    {
+      "id": "zheng.two.coil",
+      "owner": "zheng",
+      "name": "盘卷",
+      "cost": 1,
+      "category": "defense",
+      "target": "own",
+      "effects": [
+        {
+          "op": "shield",
+          "amount": 10
+        },
+        {
+          "op": "status",
+          "status": "retain",
+          "amount": 1,
+          "target": "own"
+        }
+      ],
+      "exhaust": false,
+      "animation": "guard",
+      "portrait": "res://images/cards/duel/coil.png"
+    },
+    {
+      "id": "zheng.two.brace",
+      "owner": "zheng",
+      "name": "蓄劲",
+      "cost": 0,
+      "category": "skill",
+      "target": "own",
+      "effects": [
+        {
+          "op": "status",
+          "status": "hunt",
+          "amount": 2,
+          "target": "own"
+        },
+        {
+          "op": "shield",
+          "amount": 3
+        }
+      ],
+      "exhaust": false,
+      "animation": "charge",
+      "portrait": "res://images/cards/duel/brace.png"
+    },
+    {
+      "id": "zheng.two.breathe",
+      "owner": "zheng",
+      "name": "吐纳",
+      "cost": 0,
+      "category": "skill",
+      "target": "own",
+      "effects": [
+        {
+          "op": "energy",
+          "amount": 2
+        },
+        {
+          "op": "status",
+          "status": "exposed",
+          "amount": 1,
+          "target": "own"
+        }
+      ],
+      "exhaust": true,
+      "animation": "watch",
+      "portrait": "res://images/cards/duel/breathe.png"
+    },
+    {
+      "id": "zheng.two.listen",
+      "owner": "zheng",
+      "name": "聆听",
+      "cost": 0,
+      "category": "skill",
+      "target": "own",
+      "effects": [
+        {
+          "op": "draw",
+          "count": 2
+        },
+        {
+          "op": "status",
+          "status": "retain",
+          "amount": 1,
+          "target": "own"
+        }
+      ],
+      "exhaust": true,
+      "animation": "watch",
+      "portrait": "res://images/cards/duel/listen.png"
+    },
+    {
+      "id": "zheng.two.recover",
+      "owner": "zheng",
+      "name": "调息",
+      "cost": 1,
+      "category": "skill",
+      "target": "own",
+      "effects": [
+        {
+          "op": "heal",
+          "amount": 8
+        },
+        {
+          "op": "draw",
+          "count": 1
+        }
+      ],
+      "exhaust": false,
+      "animation": "heal",
+      "portrait": "res://images/cards/duel/recover.png"
+    },
+    {
+      "id": "zheng.two.crouch",
+      "owner": "zheng",
+      "name": "伏守",
+      "cost": 1,
+      "category": "defense",
+      "target": "own",
+      "effects": [
+        {
+          "op": "shield",
+          "amount": 7
+        },
+        {
+          "op": "draw",
+          "count": 1
+        }
+      ],
+      "exhaust": false,
+      "animation": "guard",
+      "portrait": "res://images/cards/duel/crouch.png"
+    }
+  ],
+  "combos": [
+    {
+      "id": "zheng.one.normal",
+      "owner": "zheng",
+      "name": "裂岳震魄",
+      "sequence": [
+        "zheng.one.fierce_claw",
+        "zheng.one.red_claw",
+        "zheng.one.horn_charge"
+      ],
+      "effects": [
+        {
+          "at": 0.25,
+          "effect": {
+            "op": "damage",
+            "amount": 6,
+            "hits": 1
+          }
+        },
+        {
+          "at": 0.65,
+          "effect": {
+            "op": "damage",
+            "amount": 6,
+            "hits": 1
+          }
+        },
+        {
+          "at": 1.1,
+          "effect": {
+            "op": "damage",
+            "amount": 18,
+            "hits": 1
+          }
+        },
+        {
+          "at": 1.1,
+          "effect": {
+            "op": "status",
+            "status": "weak",
+            "amount": 1,
+            "target": "enemy"
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "cry"
+        },
+        {
+          "at": 0.5,
+          "clip": "claw"
+        },
+        {
+          "at": 1,
+          "clip": "horn"
+        }
+      ],
+      "duration": 1.5,
+      "ultimate": false
+    },
+    {
+      "id": "zheng.one.ultimate",
+      "owner": "zheng",
+      "name": "绝·五尾崩天",
+      "sequence": [
+        "zheng.one.fierce_claw",
+        "zheng.one.red_claw",
+        "zheng.one.five_tail_sweep",
+        "zheng.one.horn_charge"
+      ],
+      "effects": [
+        {
+          "at": 0.65,
+          "effect": {
+            "op": "damage",
+            "amount": 12,
+            "hits": 1
+          }
+        },
+        {
+          "at": 1.15,
+          "effect": {
+            "op": "damage",
+            "amount": 18,
+            "hits": 1
+          }
+        },
+        {
+          "at": 1.85,
+          "effect": {
+            "op": "damage",
+            "amount": 90,
+            "hits": 1
+          }
+        },
+        {
+          "at": 1.85,
+          "effect": {
+            "op": "status",
+            "status": "weak",
+            "amount": 1,
+            "target": "enemy"
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "cry"
+        },
+        {
+          "at": 0.6,
+          "clip": "claw"
+        },
+        {
+          "at": 1.2,
+          "clip": "sweep"
+        },
+        {
+          "at": 1.7999999999999998,
+          "clip": "horn"
+        }
+      ],
+      "duration": 2.4,
+      "ultimate": true
+    },
+    {
+      "id": "zheng.one.fortify",
+      "owner": "zheng",
+      "name": "固元蓄势",
+      "sequence": [
+        "zheng.one.coiled",
+        "zheng.one.tail_guard",
+        "zheng.one.fierce_claw"
+      ],
+      "effects": [
+        {
+          "at": 0.45,
+          "effect": {
+            "op": "shield",
+            "amount": 8
+          }
+        },
+        {
+          "at": 0.45,
+          "effect": {
+            "op": "status",
+            "status": "radiance",
+            "amount": 1,
+            "target": "own"
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "guard"
+        },
+        {
+          "at": 0.3333333333333333,
+          "clip": "guard"
+        },
+        {
+          "at": 0.6666666666666666,
+          "clip": "cry"
+        }
+      ],
+      "duration": 1,
+      "ultimate": false
+    },
+    {
+      "id": "zheng.one.fracture",
+      "owner": "zheng",
+      "name": "裂隙震魂",
+      "sequence": [
+        "zheng.one.stone_rend",
+        "zheng.one.stone_cry"
+      ],
+      "effects": [
+        {
+          "at": 0.45,
+          "effect": {
+            "op": "status",
+            "status": "exposed",
+            "amount": 1,
+            "target": "enemy"
+          }
+        },
+        {
+          "at": 0.45,
+          "effect": {
+            "op": "status",
+            "status": "weak",
+            "amount": 1,
+            "target": "enemy"
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "claw"
+        },
+        {
+          "at": 0.5,
+          "clip": "cry"
+        }
+      ],
+      "duration": 1,
+      "ultimate": false
+    },
+    {
+      "id": "zheng.one.cover",
+      "owner": "zheng",
+      "name": "回锋护身",
+      "sequence": [
+        "zheng.one.red_claw",
+        "zheng.one.tail_guard"
+      ],
+      "effects": [
+        {
+          "at": 0.45,
+          "effect": {
+            "op": "shield",
+            "amount": 6
+          }
+        },
+        {
+          "at": 0.45,
+          "effect": {
+            "op": "status",
+            "status": "weak",
+            "amount": 1,
+            "target": "enemy"
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "claw"
+        },
+        {
+          "at": 0.5,
+          "clip": "guard"
+        }
+      ],
+      "duration": 1,
+      "ultimate": false
+    },
+    {
+      "id": "zheng.one.riposte",
+      "owner": "zheng",
+      "name": "回身连袭",
+      "sequence": [
+        "zheng.one.tail_guard",
+        "zheng.one.red_claw"
+      ],
+      "effects": [
+        {
+          "at": 0.45,
+          "effect": {
+            "op": "damage",
+            "amount": 10,
+            "hits": 1
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "guard"
+        },
+        {
+          "at": 0.5,
+          "clip": "claw"
+        }
+      ],
+      "duration": 1,
+      "ultimate": false
+    },
+    {
+      "id": "zheng.two.rend",
+      "owner": "zheng",
+      "name": "衔锋裂骨",
+      "sequence": [
+        "zheng.two.bite",
+        "zheng.two.gouge"
+      ],
+      "effects": [
+        {
+          "at": 0.25,
+          "effect": {
+            "op": "damage",
+            "amount": 16,
+            "hits": 1
+          }
+        },
+        {
+          "at": 0.65,
+          "effect": {
+            "op": "damage",
+            "amount": 20,
+            "hits": 1
+          }
+        },
+        {
+          "at": 0.75,
+          "effect": {
+            "op": "status",
+            "status": "weak",
+            "amount": 1,
+            "target": "enemy"
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "bite"
+        },
+        {
+          "at": 0.5,
+          "clip": "horn"
+        }
+      ],
+      "duration": 1,
+      "ultimate": false
+    },
+    {
+      "id": "zheng.two.quake",
+      "owner": "zheng",
+      "name": "震尾摧阵",
+      "sequence": [
+        "zheng.two.roar",
+        "zheng.two.tail"
+      ],
+      "effects": [
+        {
+          "at": 0.45,
+          "effect": {
+            "op": "damage",
+            "amount": 12,
+            "hits": 1
+          }
+        },
+        {
+          "at": 0.75,
+          "effect": {
+            "op": "status",
+            "status": "exposed",
+            "amount": 2,
+            "target": "enemy"
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "cry"
+        },
+        {
+          "at": 0.5,
+          "clip": "sweep"
+        }
+      ],
+      "duration": 1,
+      "ultimate": false
+    },
+    {
+      "id": "zheng.two.bind_bite",
+      "owner": "zheng",
+      "name": "缠身裂骨",
+      "sequence": [
+        "zheng.two.bind",
+        "zheng.two.bite"
+      ],
+      "effects": [
+        {
+          "at": 0.25,
+          "effect": {
+            "op": "damage",
+            "amount": 8,
+            "hits": 1
+          }
+        },
+        {
+          "at": 0.65,
+          "effect": {
+            "op": "damage",
+            "amount": 12,
+            "hits": 1
+          }
+        },
+        {
+          "at": 0.75,
+          "effect": {
+            "op": "shield",
+            "amount": 6
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "bind"
+        },
+        {
+          "at": 0.5,
+          "clip": "bite"
+        }
+      ],
+      "duration": 1,
+      "ultimate": false
+    },
+    {
+      "id": "zheng.two.fortify",
+      "owner": "zheng",
+      "name": "五尾固守",
+      "sequence": [
+        "zheng.two.bind",
+        "zheng.two.coil"
+      ],
+      "effects": [
+        {
+          "at": 0.45,
+          "effect": {
+            "op": "shield",
+            "amount": 12
+          }
+        },
+        {
+          "at": 0.45,
+          "effect": {
+            "op": "status",
+            "status": "radiance",
+            "amount": 2,
+            "target": "own"
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "bind"
+        },
+        {
+          "at": 0.5,
+          "clip": "guard"
+        }
+      ],
+      "duration": 1,
+      "ultimate": false
+    },
+    {
+      "id": "zheng.two.cover",
+      "owner": "zheng",
+      "name": "回啸镇敌",
+      "sequence": [
+        "zheng.two.tail",
+        "zheng.two.roar"
+      ],
+      "effects": [
+        {
+          "at": 0.45,
+          "effect": {
+            "op": "shield",
+            "amount": 8
+          }
+        },
+        {
+          "at": 0.45,
+          "effect": {
+            "op": "status",
+            "status": "weak",
+            "amount": 2,
+            "target": "enemy"
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "sweep"
+        },
+        {
+          "at": 0.5,
+          "clip": "cry"
+        }
+      ],
+      "duration": 1,
+      "ultimate": false
+    },
+    {
+      "id": "zheng.two.ultimate",
+      "owner": "zheng",
+      "name": "绝·五尾裂岳",
+      "sequence": [
+        "zheng.two.brace",
+        "zheng.two.press",
+        "zheng.two.tail",
+        "zheng.two.gouge"
+      ],
+      "effects": [
+        {
+          "at": 0.65,
+          "effect": {
+            "op": "damage",
+            "amount": 18,
+            "hits": 1
+          }
+        },
+        {
+          "at": 1.15,
+          "effect": {
+            "op": "damage",
+            "amount": 28,
+            "hits": 1
+          }
+        },
+        {
+          "at": 1.85,
+          "effect": {
+            "op": "damage",
+            "amount": 90,
+            "hits": 1
+          }
+        },
+        {
+          "at": 1.85,
+          "effect": {
+            "op": "status",
+            "status": "weak",
+            "amount": 2,
+            "target": "enemy"
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "charge"
+        },
+        {
+          "at": 0.6,
+          "clip": "pounce"
+        },
+        {
+          "at": 1.2,
+          "clip": "sweep"
+        },
+        {
+          "at": 1.7999999999999998,
+          "clip": "horn"
+        }
+      ],
+      "duration": 2.4,
+      "ultimate": true
+    }
+  ],
+  "actions": [
+    {
+      "id": "jinwu.pounce",
+      "owner": "jinwu",
+      "name": "掠火扑击",
+      "counter": 3,
+      "duration": 1.2,
+      "effects": [
+        {
+          "at": 0.2,
+          "effect": {
+            "op": "damage",
+            "amount": 12,
+            "hits": 1
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "pounce"
+        }
+      ],
+      "components": [],
+      "ultimate": false,
+      "support": false,
+      "weight": 3
+    },
+    {
+      "id": "jinwu.cry",
+      "owner": "jinwu",
+      "name": "曜光慑魂",
+      "counter": 3,
+      "duration": 1.2,
+      "effects": [
+        {
+          "at": 0.2,
+          "effect": {
+            "op": "damage",
+            "amount": 5,
+            "hits": 1
+          }
+        },
+        {
+          "at": 0.2,
+          "effect": {
+            "op": "status",
+            "status": "weak",
+            "amount": 2,
+            "target": "enemy"
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "cry"
+        }
+      ],
+      "components": [],
+      "ultimate": false,
+      "support": false,
+      "weight": 3
+    },
+    {
+      "id": "jinwu.borrow",
+      "owner": "jinwu",
+      "name": "扶桑借曜",
+      "counter": 3,
+      "duration": 1.2,
+      "effects": [
+        {
+          "at": 0.2,
+          "effect": {
+            "op": "shield",
+            "amount": 12
+          }
+        },
+        {
+          "at": 0.2,
+          "effect": {
+            "op": "status",
+            "status": "radiance",
+            "amount": 1,
+            "target": "own"
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "borrow"
+        }
+      ],
+      "components": [],
+      "ultimate": false,
+      "support": true,
+      "weight": 3
+    },
+    {
+      "id": "jinwu.flurry",
+      "owner": "jinwu",
+      "name": "三足连袭",
+      "counter": 3,
+      "duration": 1.2,
+      "effects": [
+        {
+          "at": 0.2,
+          "effect": {
+            "op": "damage",
+            "amount": 4,
+            "hits": 1
+          }
+        },
+        {
+          "at": 0.5,
+          "effect": {
+            "op": "damage",
+            "amount": 4,
+            "hits": 1
+          }
+        },
+        {
+          "at": 0.8,
+          "effect": {
+            "op": "damage",
+            "amount": 4,
+            "hits": 1
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "flurry"
+        }
+      ],
+      "components": [],
+      "ultimate": false,
+      "support": false,
+      "weight": 3
+    },
+    {
+      "id": "jinwu.sunfire",
+      "owner": "jinwu",
+      "name": "浴日焚野",
+      "counter": 4,
+      "duration": 1.2,
+      "effects": [
+        {
+          "at": 0.2,
+          "effect": {
+            "op": "damage",
+            "amount": 18,
+            "hits": 1
+          }
+        },
+        {
+          "at": 0.2,
+          "effect": {
+            "op": "status",
+            "status": "exposed",
+            "amount": 2,
+            "target": "own"
+          }
+        }
+      ],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "sunfire"
+        }
+      ],
+      "components": [],
+      "ultimate": false,
+      "support": false,
+      "weight": 3
+    },
+    {
+      "id": "jinwu.rest",
+      "owner": "jinwu",
+      "name": "敛翼回息",
+      "counter": 3,
+      "duration": 1.2,
+      "effects": [],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "rest"
+        }
+      ],
+      "components": [],
+      "ultimate": false,
+      "support": true,
+      "weight": 3
+    },
+    {
+      "id": "jinwu.combo_pounce",
+      "owner": "jinwu",
+      "name": "掠火连袭",
+      "counter": 4,
+      "duration": 2.4,
+      "components": [
+        "jinwu.pounce",
+        "jinwu.flurry"
+      ],
+      "effects": [],
+      "animations": [],
+      "ultimate": false,
+      "support": false,
+      "weight": 4
+    },
+    {
+      "id": "jinwu.combo_aura",
+      "owner": "jinwu",
+      "name": "振翼镇魄",
+      "counter": 4,
+      "duration": 2.4,
+      "components": [
+        "jinwu.borrow",
+        "jinwu.cry"
+      ],
+      "effects": [],
+      "animations": [],
+      "ultimate": false,
+      "support": true,
+      "weight": 4
+    },
+    {
+      "id": "jinwu.combo_chase",
+      "owner": "jinwu",
+      "name": "慑魂追击",
+      "counter": 4,
+      "duration": 2.4,
+      "components": [
+        "jinwu.cry",
+        "jinwu.pounce"
+      ],
+      "effects": [],
+      "animations": [],
+      "ultimate": false,
+      "support": false,
+      "weight": 4
+    },
+    {
+      "id": "jinwu.ultimate",
+      "owner": "jinwu",
+      "name": "绝·焚天浴日",
+      "counter": 6,
+      "duration": 3.5999999999999996,
+      "components": [
+        "jinwu.borrow",
+        "jinwu.flurry",
+        "jinwu.sunfire"
+      ],
+      "effects": [],
+      "animations": [
+        {
+          "at": 0,
+          "clip": "ultimate"
+        }
+      ],
+      "ultimate": true,
+      "support": false,
+      "weight": 2
+    }
+  ],
+  "encounters": [
+    {
+      "id": "opening.duel",
+      "ally_stage": "zheng.one",
+      "enemy_stage": "jinwu.final",
+      "enemy_health": 320,
+      "evolution": true,
+      "finale": true,
+      "ally_escape": false,
+      "enemy_escape": false,
+      "finale_action": "jinwu.ultimate",
+      "regression_scene": "res://scenes/creatures/zheng_cub.tscn"
+    }
+  ]
+}

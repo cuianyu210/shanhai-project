@@ -179,6 +179,49 @@ impl BattleEffects {
             self.sheet(BOSS + Vector2::new(0., -150.), "burst", scale, time);
         }
     }
+    pub fn duel_clash(&mut self) {
+        let center = Vector2::new(800., 460.);
+        for (start, color) in [
+            (Vector2::new(490., 500.), Color::from_rgb(0.35, 1., 0.82)),
+            (Vector2::new(1090., 410.), Color::from_rgb(1., 0.6, 0.12)),
+        ] {
+            for layer in 0..3 {
+                let mut arc = Line2D::new_alloc();
+                arc.set_width([54., 24., 7.][layer]);
+                arc.set_antialiased(true);
+                arc.set_default_color(if layer == 2 {
+                    Color::from_rgb(1., 0.96, 0.8)
+                } else {
+                    Color::from_rgba(
+                        color.r,
+                        color.g,
+                        color.b,
+                        if layer == 0 { 0.22 } else { 0.85 },
+                    )
+                });
+                let points: Vec<_> = (0..25)
+                    .map(|i| {
+                        let t = i as f32 / 24.;
+                        start.lerp(center, t)
+                            + Vector2::new(0., (t * std::f32::consts::PI).sin() * -45.)
+                    })
+                    .collect();
+                arc.set_points(&PackedVector2Array::from(points.as_slice()));
+                self.front.add_child(&arc);
+                self.effects.push(Effect {
+                    root: arc.upcast(),
+                    age: 0.,
+                    duration: 2.4,
+                    sprite: None,
+                    travel: None,
+                });
+            }
+        }
+        for i in 0..6 {
+            self.sheet(center, "burst", 3.0 + i as f32 * 0.35, i as f32 * 0.35);
+            self.sheet(center, "wave", 4., i as f32 * 0.35);
+        }
+    }
     pub fn particles(&mut self, pos: Vector2, kind: &str, color: Color) {
         if self.effects.len() > 32 {
             self.trace(
@@ -218,6 +261,7 @@ impl BattleEffects {
     }
     pub fn sheet(&mut self, pos: Vector2, kind: &str, scale: f32, delay: f32) {
         let mut node = Sprite2D::new_alloc();
+        node.set_texture_filter(godot::classes::canvas_item::TextureFilter::LINEAR);
         node.set_position(pos);
         node.set_scale(Vector2::splat(scale));
         node.set_hframes(4);

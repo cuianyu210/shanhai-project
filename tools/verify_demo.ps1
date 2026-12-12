@@ -4,6 +4,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $priorSeed=$env:SHANHAI_SEED
+$priorLegacy=$env:SHANHAI_LEGACY_VALIDATION
 $env:SHANHAI_SEED='42'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $projectRoot
@@ -27,6 +28,7 @@ Invoke-Check 'cargo' @('test','--offline','--locked','--manifest-path','rust/Car
 Invoke-Check 'cargo' @('clippy','--offline','--locked','--manifest-path','rust/Cargo.toml','--all-targets','--all-features','--','-D','warnings') 'clippy.log'
 Invoke-Check 'cargo' @('build','--offline','--locked','--manifest-path','rust/Cargo.toml','--features','test-harness') 'harness-build.log'
 Invoke-Check $GodotEngine @('--headless','--editor','--path','.','--import') 'import.log'
+$env:SHANHAI_LEGACY_VALIDATION='1'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/icon_config.gd','--quit-after','120') 'icon-config.log' 'ICON_CONFIG_PASS'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/opening_smoke.gd','--quit-after','300') 'opening-smoke.log' 'OPENING_SMOKE_PASS'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/card_deal.gd','--quit-after','300') 'card-deal.log' 'CARD_DEAL_PASS'
@@ -98,8 +100,21 @@ if ($Render) {
     }
     Remove-Item Env:\SHANHAI_CAPTURE -ErrorAction SilentlyContinue
 }
+Remove-Item Env:SHANHAI_LEGACY_VALIDATION -ErrorAction SilentlyContinue
+Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/art_resources.gd','--quit-after','300') 'art-resources.log' 'ART_RESOURCES_PASS'
+Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/actor_animation.gd','--quit-after','300') 'actor-animation.log' 'ACTOR_ANIMATION_PASS'
+Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/creature_playback.gd','--quit-after','3600') 'creature-playback.log' 'CREATURE_PLAYBACK_PASS'
+Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/opening_duel.gd','--quit-after','1200') 'opening-duel.log' 'OPENING_DUEL_PASS'
+if ($Render) {
+    $env:SHANHAI_DUEL_CAPTURE='1'
+    foreach ($size in @('1280x720','1280x800','1200x900','1680x720','2548x1320')) {
+        Invoke-Check $GodotEngine @('--path','.','--resolution',$size,'--script','res://tests/opening_duel.gd','--quit-after','1200') "opening-duel-$size.log" 'OPENING_DUEL_PASS'
+    }
+    Remove-Item Env:SHANHAI_DUEL_CAPTURE -ErrorAction SilentlyContinue
+}
 Invoke-Check 'cargo' @('build','--offline','--locked','--manifest-path','rust/Cargo.toml') 'production-build.log'
 Invoke-Check $GodotEngine @('--headless','--path','.','--quit-after','180','--fixed-fps','60') 'production-smoke.log' 'SHANHAI_DEMO_READY'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/production_smoke.gd','--quit-after','300') 'production-contract.log' 'PRODUCTION_SMOKE_PASS'
 $env:SHANHAI_SEED=$priorSeed
+$env:SHANHAI_LEGACY_VALIDATION=$priorLegacy
 Write-Output 'DEMO_VERIFY_PASS'

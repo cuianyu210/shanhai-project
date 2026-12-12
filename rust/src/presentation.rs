@@ -1,4 +1,4 @@
-use crate::actor_view::{Actor, actor};
+use crate::actor_view::{Actor, actor, actor_resource};
 use crate::battle_effects::BattleEffects;
 use crate::cards::{CardKind, GrowthStage};
 use crate::choice_ui::ChoiceUi;
@@ -71,6 +71,9 @@ pub struct BattleView {
     settings: SettingsUi,
     move_list: MoveListUi,
     rejected: Option<(u64, f32)>,
+    content_ally_scene: String,
+    content_enemy_scene: String,
+    closing_phase: Option<crate::battle_flow::ClosingPhase>,
 }
 
 impl BattleView {
@@ -113,7 +116,7 @@ impl BattleView {
         });
     }
 
-    pub fn new(root: &mut Gd<Node2D>) -> Self {
+    pub fn new(root: &mut Gd<Node2D>, battle: &DemoCombat) -> Self {
         let room = root.get_node_as::<Control>(ROOM);
         let mut stage = room.get_node_as::<Control>("CombatSceneContainer");
         let mut wash = Sprite2D::new_alloc();
@@ -125,6 +128,9 @@ impl BattleView {
         wash.set_position(Vector2::new(-640., -360.));
         wash.set_z_index(8);
         stage.add_child(&wash);
+        // The painted scene contains its own atmosphere; avoid overlaying the
+        // old geometric wash on top of its authored materials.
+        wash.hide();
         for p in ["AllyContainer/PreviewGuide", "EnemyContainer/PreviewGuide"] {
             stage.get_node_as::<Control>(p).hide();
         }
@@ -155,8 +161,41 @@ impl BattleView {
             Vector2::new(420.0, 50.0),
             21,
         );
-        let ally = actor(&mut stage, "zheng", ALLY);
-        let boss = actor(&mut stage, "jinwu", BOSS);
+        let (ally, boss) = if battle.is_runtime() {
+            let catalog = crate::content::runtime_catalog();
+            let encounter = catalog
+                .encounter("opening.duel")
+                .expect("validated opening");
+            (
+                actor_resource(
+                    &mut stage,
+                    &catalog
+                        .stage(&encounter.ally_stage)
+                        .unwrap()
+                        .presentation
+                        .scene,
+                    "zheng",
+                    ALLY,
+                ),
+                actor_resource(
+                    &mut stage,
+                    &catalog
+                        .stage(&encounter.enemy_stage)
+                        .unwrap()
+                        .presentation
+                        .scene,
+                    "jinwu",
+                    BOSS,
+                ),
+            )
+        } else {
+            (
+                actor(&mut stage, "zheng", ALLY),
+                actor(&mut stage, "jinwu", BOSS),
+            )
+        };
+        let content_ally_scene = ally.root.get_scene_file_path().to_string();
+        let content_enemy_scene = boss.root.get_scene_file_path().to_string();
         let ally_ui = UnitUi::new(&mut stage, Vector2::new(350.0, 386.0), true);
         let boss_ui = UnitUi::new(&mut stage, Vector2::new(990.0, 330.0), false);
         let mut front = Node2D::new_alloc();
@@ -216,7 +255,10 @@ impl BattleView {
         ] {
             assets.insert(
                 name.to_owned(),
-                load::<Texture2D>(&format!("res://images/vfx/{name}.png")),
+                load::<Texture2D>(&format!(
+                    "res://images/vfx/{}{name}.png",
+                    if battle.is_runtime() { "duel/" } else { "" }
+                )),
             );
         }
         let sun_texture = load::<Texture2D>("res://images/backgrounds/tanggu/sun.svg");
@@ -240,6 +282,9 @@ impl BattleView {
             sun.set_z_index(9);
             sun.set_modulate(Color::from_rgba(1.0, 0.8, 0.4, 0.0));
             stage.add_child(&sun);
+            if battle.is_runtime() {
+                sun.hide();
+            }
             sunlight.push(sun);
         }
         let guidance = GuidanceUi::new(&mut stage);
@@ -386,6 +431,9 @@ impl BattleView {
             settings,
             move_list,
             rejected: None,
+            content_ally_scene,
+            content_enemy_scene,
+            closing_phase: None,
         }
     }
 
@@ -408,6 +456,7 @@ impl BattleView {
             "pressed_card":self.held.as_ref().map(|h|h.id),"dragging":self.held.as_ref().is_some_and(|h|h.moved),"aimed_card":Value::Null,
             "cards":cards,"effects":self.effects.len(),"flights":self.hand.flights.len(),
             "ally_animation":self.ally.player.get_current_animation().to_string(),"boss_animation":self.boss.player.get_current_animation().to_string(),
+            "ally_scene":self.ally.root.get_scene_file_path().to_string(),"boss_scene":self.boss.root.get_scene_file_path().to_string(),
             "ending":self.finishing.map(|(result,time)|json!({"result":result,"elapsed":time})),
             "settings_open":self.settings.is_open(),"move_list_open":self.move_list.is_open(),"rejected_card":self.rejected.map(|(id,_)|id),"energy_feedback":self.energy.feedback_remaining(),
             "arrow_points":self.arrow.get_point_count(),"end_button_disabled":self.end_turn.is_disabled()})
@@ -471,6 +520,9 @@ impl BattleView {
             .unwrap_or_else(|| node.get_local_mouse_position())
     }
     pub fn input(&mut self, event: Gd<InputEvent>, battle: &mut DemoCombat) {
+        if self.closing_phase.is_some() {
+            return;
+        }
         self.event_pointer = if let Ok(b) = event.clone().try_cast::<InputEventMouseButton>() {
             Some(b.get_position())
         } else if let Ok(m) = event.clone().try_cast::<InputEventMouseMotion>() {
@@ -858,16 +910,24 @@ impl BattleView {
                     }
                 }
                 CombatEvent::CardPlayed(kind) => {
-                    self.source_style = match kind {
-                        CardKind::HornCharge | CardKind::TrailPounce => 1,
-                        CardKind::FiveTailSweep => 2,
-                        CardKind::StoneCry => 3,
+                    let animation =
+                        if self.content_ally_scene == "res://scenes/creatures/zheng_young.tscn" {
+                            kind.stage_one_content()
+                                .map(|c| c.animation.clone())
+                                .unwrap_or_else(|| kind.animation().into())
+                        } else {
+                            kind.animation().into()
+                        };
+                    self.source_style = match animation.as_str() {
+                        "horn" | "pounce" => 1,
+                        "sweep" => 2,
+                        "cry" => 3,
                         _ => 0,
                     };
-                    if kind == CardKind::StoneCry {
+                    if self.source_style == 3 {
                         self.effects.sound_wave(ALLY + Vector2::new(0.0, -150.0));
                     }
-                    self.ally.play(kind.animation());
+                    self.ally.play(&animation);
                     if kind.upgraded(self.actor_stage) {
                         self.effects.particles(
                             ALLY + Vector2::new(35., -155.),
@@ -883,10 +943,7 @@ impl BattleView {
                     } + Vector2::new(0.0, -140.0);
                     let sheet = if kind.is_attack() {
                         "claw"
-                    } else if matches!(
-                        kind,
-                        CardKind::TailGuard | CardKind::FiveTailWall | CardKind::CoiledResolve
-                    ) {
+                    } else if animation == "guard" || animation == "bind" {
                         "shield"
                     } else {
                         "wave"
@@ -972,10 +1029,15 @@ impl BattleView {
                 }
                 CombatEvent::PhaseChanged(p) => {
                     self.effects.gather_sunlight();
-                    self.boss.play(if p == BossPhase::BorrowingLight {
-                        "phase2"
-                    } else {
-                        "phase3"
+                    // The tutorial's HP phases change behaviour, not growth form.
+                    // Its production actor already uses the encounter's final stage.
+                    let terminal_form =
+                        self.content_enemy_scene != "res://scenes/creatures/jinwu.tscn";
+                    self.boss.play(match (terminal_form, p) {
+                        (true, BossPhase::BorrowingLight) => "borrow",
+                        (true, _) => "sunfire",
+                        (false, BossPhase::BorrowingLight) => "phase2",
+                        (false, _) => "phase3",
                     });
                     self.effects.particles(
                         BOSS + Vector2::new(0.0, -260.0),
@@ -1041,6 +1103,217 @@ impl BattleView {
             }
         }
     }
+    fn sync_content_actors(&mut self, b: &crate::duel::DuelCombat) {
+        use crate::battle_flow::ClosingPhase;
+        let regressed = b.snapshot().closing.is_some_and(|c| {
+            matches!(
+                c.phase,
+                ClosingPhase::Regression | ClosingPhase::Collapse | ClosingPhase::Black
+            ) && c.victory
+        });
+        let ally_path = if regressed {
+            b.regression_scene().unwrap()
+        } else {
+            &b.stage().presentation.scene
+        };
+        if self.content_ally_scene != ally_path {
+            self.ally.player.stop();
+            self.stage.remove_child(&self.ally.root);
+            self.ally.root.queue_free();
+            self.ally = actor_resource(&mut self.stage, ally_path, "zheng", ALLY);
+            self.content_ally_scene = ally_path.into();
+            self.ally.play("idle");
+        }
+        let enemy_path = &b
+            .catalog
+            .stage(&b.snapshot().enemy_stage)
+            .unwrap()
+            .presentation
+            .scene;
+        if self.content_enemy_scene != *enemy_path {
+            self.boss.player.stop();
+            self.stage.remove_child(&self.boss.root);
+            self.boss.root.queue_free();
+            self.boss = actor_resource(&mut self.stage, enemy_path, "jinwu", BOSS);
+            self.content_enemy_scene = enemy_path.clone();
+            self.boss.play("idle");
+        }
+        self.actor_stage = if b.stage().ordinal == 1 {
+            GrowthStage::One
+        } else {
+            GrowthStage::Two
+        };
+    }
+    fn consume_content_events(
+        &mut self,
+        events: Vec<crate::duel::DuelEvent>,
+        b: &crate::duel::DuelCombat,
+    ) {
+        use crate::battle_flow::ClosingPhase;
+        use crate::duel::DuelEvent;
+        for event in events {
+            match event {
+                DuelEvent::Card(index) => self.consume_events(vec![CombatEvent::CardPlayed(
+                    CardKind::Content(index as u32),
+                )]),
+                DuelEvent::Combo(index) => {
+                    let recipe = &b.catalog.combos[index];
+                    self.source_style = if recipe.ultimate { 5 } else { 4 };
+                    self.combo_hit = 0;
+                    self.effects.floating_message(
+                        Target::Ally,
+                        &recipe.name,
+                        Color::from_rgb(1., 0.85, 0.3),
+                    );
+                    if recipe.ultimate {
+                        self.ultimate_remaining = recipe.duration;
+                        self.effects.ultimate_effect();
+                        self.audio.play(6);
+                    }
+                }
+                DuelEvent::Enemy(index) => {
+                    let action = &b.catalog.actions[index];
+                    if !action.components.is_empty() {
+                        self.effects.floating_message(
+                            Target::Boss,
+                            &action.name,
+                            Color::from_rgb(1., 0.65, 0.2),
+                        );
+                        if action.ultimate {
+                            self.effects.blur_timer = 0.4;
+                            self.audio.play(6);
+                        }
+                        continue;
+                    }
+                    let m = match action.animations.first().map(|v| v.clip.as_str()) {
+                        Some("borrow") => BossMove::BorrowFusang,
+                        Some("flurry") => BossMove::ThreeLegFlurry,
+                        Some("cry") => BossMove::DazzlingCry,
+                        Some("sunfire") => BossMove::Sunfire,
+                        Some("rest") => BossMove::FoldedWingRest,
+                        _ => BossMove::ScorchPounce,
+                    };
+                    self.consume_events(vec![CombatEvent::BossActed(m)]);
+                }
+                DuelEvent::Animation { enemy, clip } => {
+                    if enemy {
+                        self.boss.play(&clip);
+                    } else {
+                        self.ally.play(&clip);
+                    }
+                }
+                DuelEvent::Hit {
+                    enemy,
+                    damage,
+                    blocked,
+                } => self.consume_events(vec![CombatEvent::Hit {
+                    target: if enemy { Target::Boss } else { Target::Ally },
+                    damage,
+                    blocked,
+                }]),
+                DuelEvent::State {
+                    enemy,
+                    before,
+                    after,
+                } => self.consume_events(vec![CombatEvent::StateChanged {
+                    target: if enemy { Target::Boss } else { Target::Ally },
+                    before: before.status,
+                    after: after.status,
+                    guard_before: before.guard,
+                    guard_after: after.guard,
+                }]),
+                DuelEvent::Protected => self.consume_events(vec![CombatEvent::ProtectedHit]),
+                DuelEvent::EvolutionTriggered => {
+                    self.consume_events(vec![CombatEvent::EvolutionTriggered])
+                }
+                DuelEvent::EvolutionStarted => {
+                    self.consume_events(vec![CombatEvent::EvolutionStarted])
+                }
+                DuelEvent::EvolutionCompleted => {
+                    self.sync_content_actors(b);
+                    self.ally.play("cry");
+                    self.effects.flash_alpha = 0.65;
+                    self.effects.shake = 18.;
+                    self.audio.play(7);
+                }
+                DuelEvent::Turn(_) => {}
+                DuelEvent::Closing(phase) => {
+                    self.closing_phase = Some(phase);
+                    self.cancel();
+                    self.piles.close();
+                    self.move_list.close();
+                    self.settings.close();
+                    self.choice.root.hide();
+                    self.intent.hide();
+                    self.end_turn.set_disabled(true);
+                    self.hud.hide();
+                    self.ally_ui
+                        .caption
+                        .get_parent()
+                        .unwrap()
+                        .cast::<Control>()
+                        .hide();
+                    self.boss_ui
+                        .caption
+                        .get_parent()
+                        .unwrap()
+                        .cast::<Control>()
+                        .hide();
+                    self.ending.hide();
+                    match phase {
+                        ClosingPhase::EnemyUltimate => {
+                            let clip = b
+                                .finale_action()
+                                .and_then(|a| a.animations.first())
+                                .map(|a| a.clip.as_str())
+                                .unwrap_or("sunfire");
+                            self.boss.play(clip);
+                            self.effects.gather_sunlight();
+                            self.effects.sheet(
+                                BOSS + Vector2::new(-100., -180.),
+                                "sunfire",
+                                5.,
+                                0.,
+                            );
+                            self.audio.play(6);
+                        }
+                        ClosingPhase::Clash => {
+                            self.ally.play("horn");
+                            self.effects.duel_clash();
+                            self.effects.ultimate_effect();
+                            self.effects.sheet(Vector2::new(800., 470.), "wave", 6., 0.);
+                            self.effects
+                                .sheet(Vector2::new(800., 470.), "sunfire", 5., 0.);
+                            self.effects.shake = 25.;
+                            self.audio.play(7);
+                        }
+                        ClosingPhase::Counterkill => {
+                            self.boss.play("defeat");
+                            self.effects
+                                .sheet(BOSS + Vector2::new(0., -130.), "burst", 5., 0.);
+                            self.effects.flash_alpha = 0.8;
+                            self.audio.play(7);
+                        }
+                        ClosingPhase::Regression => {
+                            self.sync_content_actors(b);
+                            self.ally.play("defeat");
+                            self.effects
+                                .sheet(ALLY + Vector2::new(0., -70.), "wave", 2., 0.);
+                        }
+                        ClosingPhase::Fallen => self.ally.play("defeat"),
+                        ClosingPhase::Collapse => self.audio.stop(),
+                        ClosingPhase::Black => {
+                            self.audio.stop();
+                            self.effects.reset();
+                            self.ally.player.stop();
+                            self.boss.player.stop();
+                            self.veil.set_color(Color::BLACK);
+                        }
+                    }
+                }
+            }
+        }
+    }
     pub fn update(&mut self, battle: &mut DemoCombat, dt: f32) {
         self.elapsed += dt;
         self.energy.tick(dt);
@@ -1057,7 +1330,11 @@ impl BattleView {
         let room = self.stage.get_parent().unwrap().cast::<Control>();
         self.settings.layout(Vector2::ZERO, room.get_size());
         let s = battle.snapshot();
+        self.move_list.configure(battle);
         self.move_list.update(room.get_size(), &s);
+        if battle.is_runtime() {
+            self.ending.hide();
+        }
         self.piles.layout(top, size);
         self.choice.layout(top, size);
         self.effects.layout(top, size);
@@ -1073,7 +1350,13 @@ impl BattleView {
         } else {
             s.stage
         };
-        self.set_ally_form(form);
+        if let Some(b) = &mut battle.duel {
+            self.sync_content_actors(b);
+            let events = b.events();
+            self.consume_content_events(events, b);
+        } else {
+            self.set_ally_form(form);
+        }
         if s.tutorial.is_some() {
             self.finishing = None;
             self.pending_finish = None;
@@ -1146,6 +1429,70 @@ impl BattleView {
             ),
             _ => format!("{} {}", symbol("attack", 32), damage),
         };
+        let effect = if let Some(b) = &battle.duel {
+            let action = &b.catalog.actions[b.intent_index()];
+            let mut parts = vec![format!(
+                "{} {}",
+                symbol("attack", 30),
+                hits.iter()
+                    .map(i32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(" / ")
+            )];
+            if hits.is_empty() {
+                parts.clear();
+            }
+            let components = if action.components.is_empty() {
+                vec![action]
+            } else {
+                action
+                    .components
+                    .iter()
+                    .filter_map(|id| b.catalog.action(id))
+                    .collect()
+            };
+            for part in components {
+                for cue in &part.effects {
+                    use crate::content::{Effect, StatusKind};
+                    match &cue.effect {
+                        Effect::Shield { amount } => {
+                            parts.push(format!("{} {amount}", symbol("guard", 28)))
+                        }
+                        Effect::Status {
+                            target,
+                            status,
+                            amount,
+                        } => parts.push(format!(
+                            "{} {}",
+                            symbol(
+                                match status {
+                                    StatusKind::Weak => "stun",
+                                    StatusKind::Exposed => "exposed",
+                                    StatusKind::Radiance => "radiance",
+                                    _ => "hunt",
+                                },
+                                28
+                            ),
+                            if *target == crate::content::EffectTarget::Enemy
+                                && s.ally.status.invulnerable
+                            {
+                                0
+                            } else {
+                                *amount
+                            }
+                        )),
+                        _ => {}
+                    }
+                }
+            }
+            if parts.is_empty() {
+                symbol("rest", 32)
+            } else {
+                parts.join("  ")
+            }
+        } else {
+            effect
+        };
         self.intent.set_text(&format!(
             "[center]{}   {} {}张[/center]",
             effect,
@@ -1156,21 +1503,52 @@ impl BattleView {
         self.piles.update(battle, &s);
         self.sync_cards(battle, &s, dt);
         self.update_guidance(&s, battle, dt);
+        if self.closing_phase.is_some() {
+            self.end_turn.set_disabled(true);
+        }
         self.effects
             .update_lighting(s.boss.phase, dt, self.elapsed, self.finishing.is_some());
         self.hand.advance_flights(dt);
-        let finished_pose = self.finishing.is_some() || self.tutorial_end_pose;
+        let finished_pose =
+            self.finishing.is_some() || self.tutorial_end_pose || self.closing_phase.is_some();
         self.ally.tick(dt, "idle", finished_pose);
-        self.boss.tick(dt, s.boss.phase.idle(), finished_pose);
+        self.boss.tick(
+            dt,
+            if battle.is_runtime() {
+                "idle"
+            } else {
+                s.boss.phase.idle()
+            },
+            finished_pose,
+        );
         let offset = self.effects.advance(
             dt,
             self.elapsed,
-            self.ultimate_remaining > 0.0 || s.evolution_remaining_ms > 0,
+            self.ultimate_remaining > 0.0
+                || s.evolution_remaining_ms > 0
+                || matches!(
+                    self.closing_phase,
+                    Some(
+                        crate::battle_flow::ClosingPhase::EnemyUltimate
+                            | crate::battle_flow::ClosingPhase::Clash
+                    )
+                ),
         );
         let ap = self.ally.root.get_position();
         let bp = self.boss.root.get_position();
         self.ally.root.set_position(ap + offset);
         self.boss.root.set_position(bp + offset);
+        if let Some(b) = &battle.duel
+            && let Some(closing) = b.snapshot().closing
+        {
+            let start = if closing.victory { 8.8 } else { 1.2 };
+            let length = if closing.victory { 2.0 } else { 1.4 };
+            let fade = ((closing.age - start) / length).clamp(0., 1.);
+            self.veil.set_color(Color::from_rgba(0., 0., 0., fade));
+            self.ending.hide();
+            self.hud
+                .set_modulate(Color::from_rgba(1., 1., 1., 1. - fade));
+        }
         if let Some((_, time)) = &mut self.finishing {
             *time += dt;
             let fade = ((*time - 1.5) / 1.0).clamp(0.0, 1.0);
@@ -1212,6 +1590,9 @@ impl BattleView {
         self.settings.is_open() || self.move_list.is_open()
     }
     pub fn toggle_settings(&mut self) {
+        if self.closing_phase.is_some() {
+            return;
+        }
         if self.move_list.is_open() {
             self.move_list.close();
             return;
@@ -1226,6 +1607,9 @@ impl BattleView {
         self.settings.toggle();
     }
     pub fn toggle_move_list(&mut self, battle: &DemoCombat) {
+        if self.closing_phase.is_some() {
+            return;
+        }
         if battle.snapshot().battle_result != BattleResult::InProgress {
             return;
         }
@@ -1236,6 +1620,7 @@ impl BattleView {
         self.piles.close();
         self.move_list.toggle();
         let room = self.stage.get_parent().unwrap().cast::<Control>();
+        self.move_list.configure(battle);
         self.move_list.update(room.get_size(), &battle.snapshot());
         self.trace("input.move_list", json!({"open":self.move_list.is_open()}));
     }
@@ -1251,6 +1636,7 @@ impl BattleView {
         self.boss.player.stop();
     }
     pub fn reset_feedback(&mut self) {
+        self.closing_phase = None;
         self.audio.stop();
         self.cancel();
         self.settings.close();
@@ -1266,6 +1652,19 @@ impl BattleView {
         self.ultimate_remaining = 0.0;
         self.piles.close();
         self.hud.set_modulate(Color::WHITE);
+        self.hud.show();
+        self.ally_ui
+            .caption
+            .get_parent()
+            .unwrap()
+            .cast::<Control>()
+            .show();
+        self.boss_ui
+            .caption
+            .get_parent()
+            .unwrap()
+            .cast::<Control>()
+            .show();
         self.veil.set_color(Color::TRANSPARENT_BLACK);
         self.ending.set_modulate(Color::TRANSPARENT_BLACK);
         self.intent.show();

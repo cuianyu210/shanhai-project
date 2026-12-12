@@ -30,6 +30,7 @@ fn main() {
         "Cargo.toml",
         "Cargo.lock",
         "../images/creatures/manifest.json",
+        "../content",
     ] {
         visit(Path::new(path), &mut hash);
     }

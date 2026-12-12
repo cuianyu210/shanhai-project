@@ -1,0 +1,598 @@
+{
+  "version": 1,
+  "creatures": {
+    "zheng_young": {
+      "idle": {
+        "path": "res://images/creatures/duel/zheng_young/idle.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 6,
+        "duration": 1.2,
+        "loop": true,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      },
+      "claw": {
+        "path": "res://images/creatures/duel/zheng_young/claw.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      },
+      "horn": {
+        "path": "res://images/creatures/duel/zheng_young/horn.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      },
+      "pounce": {
+        "path": "res://images/creatures/duel/zheng_young/pounce.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      },
+      "sweep": {
+        "path": "res://images/creatures/duel/zheng_young/sweep.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      },
+      "guard": {
+        "path": "res://images/creatures/duel/zheng_young/guard.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      },
+      "heal": {
+        "path": "res://images/creatures/duel/zheng_young/heal.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      },
+      "cry": {
+        "path": "res://images/creatures/duel/zheng_young/cry.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      },
+      "watch": {
+        "path": "res://images/creatures/duel/zheng_young/watch.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 6,
+        "duration": 1.2,
+        "loop": true,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      },
+      "hit": {
+        "path": "res://images/creatures/duel/zheng_young/hit.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      },
+      "victory": {
+        "path": "res://images/creatures/duel/zheng_young/victory.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      },
+      "defeat": {
+        "path": "res://images/creatures/duel/zheng_young/defeat.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      },
+      "charge": {
+        "path": "res://images/creatures/duel/zheng_young/charge.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      },
+      "breath": {
+        "path": "res://images/creatures/duel/zheng_young/breath.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.921212
+      }
+    },
+    "zheng_duel": {
+      "idle": {
+        "path": "res://images/creatures/duel/zheng_duel/idle.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 6,
+        "duration": 1.2,
+        "loop": true,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "bite": {
+        "path": "res://images/creatures/duel/zheng_duel/bite.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "pounce": {
+        "path": "res://images/creatures/duel/zheng_duel/pounce.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "bind": {
+        "path": "res://images/creatures/duel/zheng_duel/bind.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "sweep": {
+        "path": "res://images/creatures/duel/zheng_duel/sweep.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "horn": {
+        "path": "res://images/creatures/duel/zheng_duel/horn.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "guard": {
+        "path": "res://images/creatures/duel/zheng_duel/guard.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "charge": {
+        "path": "res://images/creatures/duel/zheng_duel/charge.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "cry": {
+        "path": "res://images/creatures/duel/zheng_duel/cry.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "heal": {
+        "path": "res://images/creatures/duel/zheng_duel/heal.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "watch": {
+        "path": "res://images/creatures/duel/zheng_duel/watch.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 6,
+        "duration": 1.2,
+        "loop": true,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "hit": {
+        "path": "res://images/creatures/duel/zheng_duel/hit.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "victory": {
+        "path": "res://images/creatures/duel/zheng_duel/victory.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "defeat": {
+        "path": "res://images/creatures/duel/zheng_duel/defeat.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "claw": {
+        "path": "res://images/creatures/duel/zheng_duel/claw.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      },
+      "exhausted": {
+        "path": "res://images/creatures/duel/zheng_duel/exhausted.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.932515
+      }
+    },
+    "jinwu_final": {
+      "idle": {
+        "path": "res://images/creatures/duel/jinwu_final/idle.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 6,
+        "duration": 1.2,
+        "loop": true,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.892368
+      },
+      "pounce": {
+        "path": "res://images/creatures/duel/jinwu_final/pounce.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.892368
+      },
+      "cry": {
+        "path": "res://images/creatures/duel/jinwu_final/cry.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.892368
+      },
+      "borrow": {
+        "path": "res://images/creatures/duel/jinwu_final/borrow.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.892368
+      },
+      "flurry": {
+        "path": "res://images/creatures/duel/jinwu_final/flurry.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.892368
+      },
+      "sunfire": {
+        "path": "res://images/creatures/duel/jinwu_final/sunfire.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.892368
+      },
+      "rest": {
+        "path": "res://images/creatures/duel/jinwu_final/rest.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.892368
+      },
+      "hit": {
+        "path": "res://images/creatures/duel/jinwu_final/hit.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.892368
+      },
+      "defeat": {
+        "path": "res://images/creatures/duel/jinwu_final/defeat.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.892368
+      },
+      "charge": {
+        "path": "res://images/creatures/duel/jinwu_final/charge.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.892368
+      },
+      "ultimate": {
+        "path": "res://images/creatures/duel/jinwu_final/ultimate.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.892368
+      },
+      "ready": {
+        "path": "res://images/creatures/duel/jinwu_final/ready.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 0.8,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 0.892368
+      }
+    },
+    "zheng_cub": {
+      "idle": {
+        "path": "res://images/creatures/duel/zheng_cub/idle.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 6,
+        "duration": 1.4,
+        "loop": true,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 1.027027
+      },
+      "hit": {
+        "path": "res://images/creatures/duel/zheng_cub/hit.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 1.0,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 1.027027
+      },
+      "defeat": {
+        "path": "res://images/creatures/duel/zheng_cub/defeat.png",
+        "size": 512,
+        "columns": 4,
+        "frames": 4,
+        "duration": 1.0,
+        "loop": false,
+        "foot_anchor": [
+          256.0,
+          488
+        ],
+        "source_scale": 1.027027
+      }
+    }
+  }
+}

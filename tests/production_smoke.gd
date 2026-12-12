@@ -4,6 +4,8 @@ func _initialize():
 func verify():
     var main=load("res://Main.tscn").instantiate()
     root.add_child(main)
+    assert(not main.has_method("test_duel_start"))
+    assert(not main.has_method("test_duel_state"))
     assert(not main.has_method("test_play"), "Production DLL must not expose test controls")
     assert(not main.has_method("test_advance"))
     assert(not main.has_method("test_begin_card_drag"))
@@ -18,6 +20,27 @@ func verify():
     assert(not main.has_method("on_choice_next"))
     assert(not main.get_node("StageLayer/CombatRoom/CombatSceneContainer").has_node("ExhaustPileButton"))
     for _i in range(3): await process_frame
+    var stage=main.get_node("StageLayer/CombatRoom/CombatSceneContainer")
+    var catalog=JSON.parse_string(FileAccess.get_file_as_string("res://content/opening.json"))
+    var encounter=catalog.encounters.filter(func(e):return e.id=="opening.duel")[0]
+    var enemy_stage=catalog.stages.filter(func(s):return s.id==encounter.enemy_stage)[0]
+    var ally_stage=catalog.stages.filter(func(s):return s.id==encounter.ally_stage)[0]
+    assert(stage.get_node("zheng").scene_file_path==ally_stage.presentation.scene)
+    assert(stage.get_node("zheng").scene_file_path=="res://scenes/creatures/zheng_young.tscn")
+    assert(stage.get_node("BgContainer/Background").scene_file_path=="res://scenes/backgrounds/tanggu_painted.tscn")
+    assert(stage.get_node("BgContainer/Background/AmbientAnimation").is_playing())
+    for portrait in main.find_children("Portrait","TextureRect",true,false):
+        if "HandCard" in str(portrait.get_path()):
+            assert(portrait.texture.resource_path.begins_with("res://images/cards/duel/stage1/"),
+                "Production tutorial must use the same authored portraits as formal stage one")
+    if OS.get_environment("SHANHAI_STARTUP_CAPTURE")=="1":
+        await create_timer(1.0).timeout
+        await RenderingServer.frame_post_draw
+        DirAccess.make_dir_recursive_absolute("res://output/art-review")
+        var label=OS.get_environment("SHANHAI_STARTUP_LABEL")
+        root.get_texture().get_image().save_png("res://output/art-review/"+label+".png")
+    assert(stage.get_node("jinwu").scene_file_path==enemy_stage.presentation.scene,
+        "Normal startup must show the configured terminal Jinwu throughout the tutorial")
     var ui=main.get_node("StageLayer/CombatRoom/CombatUi")
     assert(not ui.get_node("EnergyDisplay").has_node("Caption"))
     assert(ui.get_node("EnergyDisplay/EnergyCounter").text=="3")

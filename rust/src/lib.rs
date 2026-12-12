@@ -7,13 +7,17 @@ mod ui_common;
 use godot::classes::{INode2D, Node2D};
 use godot::prelude::*;
 
+pub mod battle_flow;
 pub mod card_text;
 mod card_view;
 pub mod cards;
 mod choice_ui;
 pub mod combat;
 pub mod combos;
+pub mod content;
+mod content_resources;
 pub mod diagnostics;
+pub mod duel;
 mod engine_logger;
 mod feedback_audio;
 mod guidance_ui;
@@ -85,6 +89,30 @@ impl INode2D for ShanhaiProject {
     }
 
     fn ready(&mut self) {
+        let content_text =
+            godot::classes::FileAccess::get_file_as_string("res://content/opening.json")
+                .to_string();
+        match content::ContentCatalog::from_json(&content_text)
+            .and_then(|catalog| {
+                content_resources::validate(&catalog)?;
+                Ok(catalog)
+            })
+            .and_then(content::install_runtime_catalog)
+        {
+            Ok(()) => {}
+            Err(error) => {
+                godot_error!("Content load failed: {error}");
+                self.base_mut().set_process(false);
+                self.base_mut().set_process_input(false);
+                return;
+            }
+        }
+        if !cfg!(feature = "test-harness")
+            || std::env::var("SHANHAI_LEGACY_VALIDATION").as_deref() != Ok("1")
+        {
+            self.battle = combat::DemoCombat::new_runtime_tutorial(self.seed);
+        }
+
         let project = std::env::var("SHANHAI_LOG_DIR").unwrap_or_else(|_| {
             ProjectSettings::singleton()
                 .globalize_path("res://output/logs")
@@ -95,7 +123,7 @@ impl INode2D for ShanhaiProject {
             .to_string();
         let metadata = json!({"engine":Engine::singleton().get_version_info().get("string").map(|v|v.to_string()),
             "engine_executable":Os::singleton().get_executable_path().to_string(),"version":env!("CARGO_PKG_VERSION"),"api":"4.5","seed":self.seed,
-            "build_id":env!("SHANHAI_BUILD_ID"),
+            "build_id":env!("SHANHAI_BUILD_ID"),"content":content::runtime_catalog().fingerprint(),
             "test_harness":cfg!(feature="test-harness"),"os":std::env::consts::OS,"arch":std::env::consts::ARCH,
             "preferred_log_root":project});
         let result = DiagnosticLog::start(&project, metadata.clone()).or_else(|primary| {
@@ -120,7 +148,7 @@ impl INode2D for ShanhaiProject {
             Err(err) => godot_warn!("Diagnostic log unavailable; battle continues: {err}"),
         }
         let mut root = self.to_gd().upcast::<Node2D>();
-        self.view = Some(presentation::BattleView::new(&mut root));
+        self.view = Some(presentation::BattleView::new(&mut root, &self.battle));
         if let Some(view) = &mut self.view {
             view.enable_diagnostics(self.log.clone());
         }
@@ -271,6 +299,49 @@ impl INode2D for ShanhaiProject {
 impl ShanhaiProject {
     #[cfg(feature = "test-harness")]
     #[func]
+    fn test_duel_start(&mut self, mode: i64) {
+        let mut catalog = content::runtime_catalog().clone();
+        if mode == 1 {
+            catalog.encounters[0].ally_stage = "zheng.two".into();
+            catalog.encounters[0].evolution = false;
+        }
+        if mode == 2 {
+            catalog.encounters[0].enemy_health = 6;
+        }
+        if mode == 3 {
+            catalog.stages[2].actions = vec!["jinwu.pounce".into()];
+            catalog.encounters[0].finale_action = Some("jinwu.pounce".into());
+            catalog.actions[0].ultimate = true;
+            catalog.encounters[0].evolution = false;
+            catalog.actions[0].effects[0].effect = content::Effect::Damage {
+                amount: 60,
+                hits: 1,
+                exposed_bonus: 0,
+                weak_bonus: 0,
+            };
+        }
+        self.battle = combat::DemoCombat::with_config(42, combat::DemoConfig::default());
+        self.battle.duel = Some(Box::new(
+            duel::DuelCombat::new(std::sync::Arc::new(catalog), "opening.duel", 42).unwrap(),
+        ));
+        if let Some(v) = &mut self.view {
+            v.reset_feedback();
+            v.update(&mut self.battle, 0.);
+        }
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_duel_state(&self) -> GString {
+        self.battle
+            .duel
+            .as_ref()
+            .map(|b| serde_json::to_string(&b.snapshot()).unwrap())
+            .unwrap_or_else(|| "null".into())
+            .as_str()
+            .into()
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
     fn test_advance(&mut self, delta: f32) {
         let was_tutorial = self.battle.tutorial_state().is_some();
         let _ = self.battle.advance_time(delta);
@@ -317,7 +388,7 @@ impl ShanhaiProject {
             for id in ids {
                 let mut card = VarDictionary::new();
                 card.set("id", *id as i64);
-                card.set("kind", self.battle.card_kind(*id).unwrap() as i64);
+                card.set("kind", self.battle.card_kind(*id).unwrap().numeric_id());
                 cards.push(&card);
             }
             d.set(name, &cards);
@@ -331,7 +402,7 @@ impl ShanhaiProject {
             for id in &c.candidates {
                 let mut o = VarDictionary::new();
                 o.set("id", *id as i64);
-                o.set("kind", self.battle.card_kind(*id).unwrap() as i64);
+                o.set("kind", self.battle.card_kind(*id).unwrap().numeric_id());
                 options.push(&o);
             }
         }
@@ -340,7 +411,7 @@ impl ShanhaiProject {
             "tutorial_expected",
             s.tutorial
                 .and_then(|t| t.expected_card())
-                .map(|k| k as i64)
+                .map(|k| k.numeric_id())
                 .unwrap_or(-1),
         );
         d.set(
@@ -378,7 +449,7 @@ impl ShanhaiProject {
             let kind = self.battle.card_kind(id).unwrap();
             let mut c = VarDictionary::new();
             c.set("id", id as i64);
-            c.set("kind", kind as i64);
+            c.set("kind", kind.numeric_id());
             c.set("cost", kind.cost());
             c.set("target", kind.target() as i64);
             hand.push(&c);
@@ -584,6 +655,7 @@ impl ShanhaiProject {
     fn open_pile(&mut self, kind: pile_ui::PileKind) {
         let s = self.battle.snapshot();
         if s.battle_result != combat::BattleResult::InProgress
+            || s.phase == combat::CombatPhase::Finished
             || s.choice_locked
             || s.ultimate_active
             || s.evolution_active
