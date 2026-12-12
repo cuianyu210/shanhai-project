@@ -122,15 +122,23 @@ impl HandUi {
             card.add_child(&mark);
             let mut tutorial_outline = Node2D::new_alloc();
             tutorial_outline.set_name("TutorialOutline");
-            let points = PackedVector2Array::from(&[
-                Vector2::new(-155., -216.),
-                Vector2::new(155., -216.),
-                Vector2::new(155., 216.),
-                Vector2::new(-155., 216.),
-            ]);
+            let mut points = Vec::new();
+            for i in 0..4 {
+                let angle = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::FRAC_PI_2;
+                let center = Vector2::new(
+                    if i < 2 { 143. } else { -143. },
+                    if i == 0 || i == 3 { -204. } else { 204. },
+                );
+                for j in 0..=12 {
+                    let t = angle + j as f32 / 12. * std::f32::consts::FRAC_PI_2;
+                    points.push(center + Vector2::new(t.cos(), t.sin()) * 12.);
+                }
+            }
+            let points = PackedVector2Array::from(points.as_slice());
             for (width, color) in [
-                (9., Color::from_rgb(0.025, 0.02, 0.035)),
-                (3., Color::from_rgb(1., 0.92, 0.72)),
+                (13., Color::from_rgb(0.025, 0.04, 0.045)),
+                (6., Color::from_rgb(0.23, 0.62, 0.52)),
+                (2.5, Color::from_rgb(0.83, 1., 0.92)),
             ] {
                 let mut line = Line2D::new_alloc();
                 line.set_points(&points);
@@ -139,6 +147,27 @@ impl HandUi {
                 line.set_antialiased(true);
                 line.set_default_color(color);
                 tutorial_outline.add_child(&line);
+            }
+            for i in 0..4 {
+                let x = if i % 2 == 0 { -1. } else { 1. };
+                let y = if i < 2 { -1. } else { 1. };
+                let mut glyph = Line2D::new_alloc();
+                let points: Vec<Vector2> = (0..=24)
+                    .map(|j| {
+                        let angle = j as f32 / 24. * std::f32::consts::FRAC_PI_2;
+                        Vector2::new(
+                            x * (142. + 20. * angle.cos()),
+                            y * (203. + 20. * angle.sin()),
+                        )
+                    })
+                    .collect();
+                glyph.set_points(&PackedVector2Array::from(points.as_slice()));
+                glyph.set_begin_cap_mode(godot::classes::line_2d::LineCapMode::ROUND);
+                glyph.set_end_cap_mode(godot::classes::line_2d::LineCapMode::ROUND);
+                glyph.set_width(4.);
+                glyph.set_antialiased(true);
+                glyph.set_default_color(Color::from_rgb(0.97, 0.78, 0.43));
+                tutorial_outline.add_child(&glyph);
             }
             tutorial_outline.hide();
             card.add_child(&tutorial_outline);
@@ -255,9 +284,14 @@ impl HandUi {
             });
             let mut highlight = c.node.get_node_as::<Control>("CardContainer/Highlight");
             highlight.set_visible(selected || rejected);
-            c.node
-                .get_node_as::<Node2D>("TutorialOutline")
-                .set_visible(guided && !ctx.overlay_open && !ctx.pile_open);
+            let mut tutorial_outline = c.node.get_node_as::<Node2D>("TutorialOutline");
+            tutorial_outline.set_visible(guided && !ctx.overlay_open && !ctx.pile_open);
+            tutorial_outline.set_modulate(Color::from_rgba(
+                1.,
+                1.,
+                1.,
+                0.83 + 0.17 * (ctx.elapsed * 3.).sin(),
+            ));
             highlight.set_modulate(if rejected {
                 Color::from_rgba(1., 0.35, 0.45, 0.9)
             } else {

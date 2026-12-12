@@ -28,10 +28,17 @@ func shot(label: String):
     DirAccess.make_dir_recursive_absolute("res://output/duel")
     root.get_texture().get_image().save_png("res://output/duel/"+label+"-"+str(root.size.x)+"x"+str(root.size.y)+".png")
 func verify():
+    var music=room.get_node("CombatSceneContainer/BattleMusic")
+    assert(music.playing and music.stream.loop)
+    var stream=music.stream
     var enemy=room.get_node("CombatSceneContainer/jinwu")
     assert(enemy.scene_file_path=="res://scenes/creatures/jinwu_final.tscn")
+    await step(1.)
+    await shot("tutorial-step0")
     # Exercise the production tutorial transition before using scenario fixtures.
     for _lesson in range(12):
+        await step(0.1)
+        await shot("tutorial-step"+str(_lesson))
         var lesson=main.test_snapshot()
         assert(lesson.tutorial>=0)
         if lesson.tutorial_expected>=0:
@@ -47,6 +54,7 @@ func verify():
         assert(room.get_node("CombatSceneContainer/jinwu")==enemy,
             "Tutorial HP phases must keep the same terminal growth-form actor")
     await step(3.)
+    assert(music.playing and music.stream==stream,"Production tutorial must preserve the shared music")
     assert(state().stage=="zheng.one")
     assert(state().enemy_stage=="jinwu.final")
     assert(state().ally.health==60 and state().enemy.health==320)
@@ -126,6 +134,9 @@ func verify():
     await step(5.)
     assert(state().closing.phase=="Black")
     assert(state().result=="Victory")
+    assert(not music.playing,"Victory black must stop music")
+    for i in range(12):
+        assert(room.get_node("CombatSceneContainer/FeedbackVoice"+str(i)).stream==null)
     for label in main.find_children("EndText","Label",true,false):
         assert(not label.visible)
     await shot("victory-black")
@@ -141,6 +152,7 @@ func verify():
     await step(4.)
     assert(state().closing.phase=="Black")
     assert(state().result=="Defeat")
+    assert(not music.playing,"Defeat black must stop music")
     await shot("defeat-black")
     print("OPENING_DUEL_PASS stage1 stage2 recipes finale regression nightmare blackout")
     quit()

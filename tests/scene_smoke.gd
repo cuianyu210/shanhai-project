@@ -64,5 +64,6 @@ func verify():
     await process_frame
     main.queue_free()
     await process_frame
-    await process_frame
+    # Let the audio mixer release stopped streams before tearing down the engine.
+    await create_timer(0.5).timeout
     quit()

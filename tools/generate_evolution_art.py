@@ -39,3 +39,7 @@ for kind, motif in art.items():
     svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="260" height="200" viewBox="0 0 260 200"><defs><radialGradient id="glow"><stop stop-color="#40475e"/><stop offset="1" stop-color="#0b1728"/></radialGradient></defs><rect width="260" height="200" fill="url(#glow)"/>{rays}<path d="M0 144 48 178 93 151 136 182 181 153 260 172V200H0Z" fill="#0d1b2c"/>{motif}<path d="M7 32V7H35M225 7H253V32M7 170V193H34M227 193H253V170" stroke="#edbad6" stroke-width="3" fill="none"/></svg>'
     (OUT/f'{kind}.svg').write_text(svg,encoding='utf-8')
 print(f'EVOLUTION_ART_READY portraits={len(art)}')
+
+# Apply the shared current portrait vocabulary after legacy bootstrap art.
+import runpy
+runpy.run_path(str(ROOT/'tools/generate_symbolic_cards.py'), run_name='__main__')

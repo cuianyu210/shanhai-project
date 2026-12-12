@@ -1,4 +1,4 @@
-"""Project-owned status icons and modest synthesized feedback. No downloads/AI services."""
+"""Project-owned status icons and bootstrap feedback for missing assets."""
 from pathlib import Path
 import math
 import random
@@ -45,6 +45,9 @@ def main():
         ("guard", 420, .22, .2), ("heavy", 90, .32, .55),
         ("charge", 120, .62, .25), ("ultimate", 58, .75, .7),
     ]:
+        # Authored battle audio is produced by generate_battle_audio.py.
+        if (directory / f"{name}.wav").exists():
+            continue
         rng = random.Random(177)
         count = int(24000 * duration)
         samples = bytearray()

@@ -222,4 +222,7 @@ for name in ['zheng-mature-reference.png','jinwu-final-three-legs.png','zheng-cu
     shutil.copy2(SOURCE/name,references/name)
 if ARGS.style_source:
     shutil.copy2(ARGS.style_source/'zheng-young-reference.png',references/'zheng-young-reference.png')
+# Rebuild portraits from the current action-symbol vocabulary after sheet assembly.
+import runpy
+runpy.run_path(str(ROOT/'tools/generate_symbolic_cards.py'), run_name='__main__')
 print('DUEL_ART_ASSEMBLED',sum(len(c) for c in manifest['creatures'].values()),'clips',len(keys),'portraits')

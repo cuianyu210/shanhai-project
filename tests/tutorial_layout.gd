@@ -80,6 +80,13 @@ func finish_action():
     assert(false,"Tutorial action did not settle")
 
 func verify():
+    var music=stage.get_node("BattleMusic")
+    assert(music.stream!=null and music.playing,"Battle music must start with the tutorial")
+    var music_stream=music.stream
+    assert(music_stream.loop and music_stream.get_length()>90.)
+    for cue in ["hit","heavy","tail","horn"]:
+        for suffix in ["","_2","_3"]:
+            assert(load("res://audio/feedback/"+cue+suffix+".wav").get_length()>0.1)
     var last_hp=180
     for step in range(12):
         main.test_advance(0.1)
@@ -104,8 +111,11 @@ func verify():
     main.test_advance(1.7)
     await settle()
     await capture("continuous_transition")
+    var music_cursor=music.get_playback_position()
     main.test_advance(0.5)
     await settle()
+    assert(music.get_playback_position()>=music_cursor,"Tutorial transition restarted music")
+    assert(music.playing and music.stream==music_stream,"Tutorial transition must preserve music")
     var formal=main.test_snapshot()
     assert(formal.tutorial==-1 and formal.turn==1)
     assert(formal.hp==60 and formal.boss_hp==320 and formal.spirit==3)
@@ -114,7 +124,7 @@ func verify():
     assert(not stage.get_node("TutorialGesture").visible)
     assert(not stage.get_node("TutorialDragPath").visible)
     assert(ui_state().ending==null)
-    for i in range(6):
+    for i in range(12):
         assert(stage.get_node("FeedbackVoice"+str(i)).stream==null,"Tutorial audio must be released before formal combat")
     check_layout()
     await capture("continuous_formal")
@@ -133,6 +143,14 @@ func verify():
     await escape(false)
     assert(ui_state().settings_open)
     main.on_audio_toggle()
+    main.on_audio_toggle()
+    assert(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")),"Mute must include music")
+    assert(music.playing,"Muted music must retain playback")
+    var muted_cursor=music.get_playback_position()
+    await create_timer(0.15).timeout
+    assert(music.get_playback_position()>muted_cursor,"Mute must preserve advancing playback")
+    main.on_audio_toggle()
+    assert(not AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")))
     assert(main.test_snapshot()==before,"Settings mutate combat")
     check_layout()
     await capture("settings")
@@ -185,5 +203,6 @@ func verify():
     print("TUTORIAL_LAYOUT_PASS ",root.size," continuous_tutorial=true esc_input=true visual_feedback=true")
     main.queue_free()
     await process_frame
-    await create_timer(0.1).timeout
+    # Let the audio mixer release stopped streams before tearing down the engine.
+    await create_timer(0.5).timeout
     quit()

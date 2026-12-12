@@ -5,7 +5,7 @@ use crate::choice_ui::ChoiceUi;
 use crate::combat::*;
 use crate::diagnostics::DiagnosticLog;
 use crate::energy_ui::EnergyUi;
-use crate::feedback_audio::FeedbackAudio;
+use crate::feedback_audio::{FeedbackAudio, Sound};
 use crate::guidance_ui::{Gesture, GuidanceUi, SettingsUi};
 use crate::hand_ui::{HandLayout, HandUi, Press};
 use crate::move_list_ui::MoveListUi;
@@ -99,6 +99,7 @@ impl BattleView {
     }
     fn start_ending(&mut self, result: BattleResult) {
         self.audio.stop();
+        self.audio.fade_music(1.2);
         self.intent.hide();
         self.piles.close();
         self.finishing = Some((result, 0.0));
@@ -553,7 +554,7 @@ impl BattleView {
         if let Ok(button) = event.clone().try_cast::<InputEventMouseButton>() {
             self.trace("input.unhandled_button",json!({"input_id":format!("{:?}",event.instance_id()),"button":button.get_button_index().ord(),"pressed":button.is_pressed(),"hit_card":self.hit_card(),"battle":battle.diagnostic_state()}));
             if button.get_button_index() == MouseButton::RIGHT && button.is_pressed() {
-                self.audio.play(1);
+                self.audio.play(Sound::Cancel);
                 self.cancel_reason("right_button");
                 return;
             }
@@ -649,7 +650,7 @@ impl BattleView {
         if energy {
             self.energy.reject();
         }
-        self.audio.play(1);
+        self.audio.play(Sound::Cancel);
     }
     pub(crate) fn submit(&mut self, battle: &mut DemoCombat, id: u64, target: Target) {
         if self.overlay_open() || self.piles.is_open() {
@@ -659,7 +660,7 @@ impl BattleView {
         if let Err(err) = battle.submit_card(id, target) {
             self.reject_card(id, err == CombatError::InsufficientSpirit);
         } else {
-            self.audio.play(0);
+            self.audio.play(Sound::Submit);
         }
         self.cancel_reason("submission_complete");
     }
@@ -795,14 +796,14 @@ impl BattleView {
                     self.cancel_reason("evolution");
                     self.piles.close();
                     self.pinned = None;
-                    self.audio.play(4);
+                    self.audio.play(Sound::Guard);
                     self.effects
                         .sheet(ALLY + Vector2::new(0., -140.), "shield", 2.5, 0.);
                 }
                 CombatEvent::EvolutionStarted => {
                     self.cancel_reason("evolution_transition");
                     self.ally.play("cry");
-                    self.audio.play(6);
+                    self.audio.play(Sound::Evolution);
                     for i in 0..5 {
                         let angle = i as f32 * 1.2566;
                         self.effects.sheet(
@@ -822,7 +823,7 @@ impl BattleView {
                 CombatEvent::EvolutionCompleted => {
                     self.set_ally_form(GrowthStage::Two);
                     self.ally.play("cry");
-                    self.audio.play(7);
+                    self.audio.play(Sound::Ultimate);
                     self.effects.shake = 18.;
                     self.effects.flash_alpha = 0.65;
                     self.effects.blur_timer = 0.25;
@@ -839,14 +840,15 @@ impl BattleView {
                         "mote",
                         Color::from_rgb(0.6, 1.5, 1.3),
                     );
-                    self.audio.play(4);
+                    self.audio.play(Sound::Guard);
                 }
                 CombatEvent::ActionStarted { .. } => {}
                 CombatEvent::ComboStarted(combo, stage) => {
+                    self.audio.play(Sound::Combo);
                     self.source_style = if combo == ComboId::Ultimate { 5 } else { 4 };
                     if combo == ComboId::Ultimate {
                         self.ultimate_remaining = combo.definition().duration;
-                        self.audio.play(6);
+                        self.audio.play(Sound::Charge);
                         self.effects.ultimate_effect();
                     }
                     self.combo_hit = 0;
@@ -861,11 +863,11 @@ impl BattleView {
                         0.
                     };
                     if combo == ComboId::Fortify {
-                        self.audio.play(4);
+                        self.audio.play(Sound::Guard);
                         self.effects
                             .sheet(ALLY + Vector2::new(0., -140.), "shield", 3., 0.45);
                     } else if combo == ComboId::Fracture {
-                        self.audio.play(2);
+                        self.audio.play(Sound::Status);
                         self.effects.sound_wave(BOSS + Vector2::new(0., -150.));
                     }
                     if stage == GrowthStage::Two {
@@ -905,8 +907,10 @@ impl BattleView {
                 } => {
                     let old = counts(guard_before, before);
                     let new = counts(guard_after, after);
-                    if (0..8).any(|i| new[i] > old[i]) {
-                        self.audio.play(2);
+                    if guard_after > guard_before {
+                        self.audio.play(Sound::Guard);
+                    } else if (0..8).any(|i| new[i] > old[i]) {
+                        self.audio.play(Sound::Status);
                     }
                 }
                 CombatEvent::CardPlayed(kind) => {
@@ -928,6 +932,12 @@ impl BattleView {
                         self.effects.sound_wave(ALLY + Vector2::new(0.0, -150.0));
                     }
                     self.ally.play(&animation);
+                    if animation == "cry" {
+                        self.audio.play(Sound::Cry);
+                    }
+                    if matches!(animation.as_str(), "charge" | "breath") {
+                        self.audio.play(Sound::Charge);
+                    }
                     if kind.upgraded(self.actor_stage) {
                         self.effects.particles(
                             ALLY + Vector2::new(35., -155.),
@@ -968,6 +978,9 @@ impl BattleView {
                         _ => 0,
                     };
                     self.boss.play(m.animation());
+                    if m == BossMove::DazzlingCry {
+                        self.audio.play(Sound::Cry);
+                    }
                     match m {
                         BossMove::BorrowFusang => {
                             self.effects.gather_sunlight();
@@ -1057,14 +1070,19 @@ impl BattleView {
                         self.combo_hit += 1;
                     }
                     self.effects.impact_shape(target, self.source_style, strong);
-                    self.audio.play(if self.source_style == 5 && strong {
-                        7
-                    } else if damage == 0 {
-                        4
+                    self.audio.play(if damage == 0 {
+                        Sound::Guard
+                    } else if self.source_style == 5 && strong {
+                        Sound::Ultimate
+                    } else if self.source_style == 1 {
+                        Sound::Horn
                     } else if strong {
-                        5
+                        Sound::Heavy
                     } else {
-                        3
+                        match self.source_style {
+                            2 => Sound::Tail,
+                            _ => Sound::Claw,
+                        }
                     });
                     let actor = if target == Target::Boss {
                         &mut self.boss
@@ -1157,6 +1175,7 @@ impl BattleView {
                     CardKind::Content(index as u32),
                 )]),
                 DuelEvent::Combo(index) => {
+                    self.audio.play(Sound::Combo);
                     let recipe = &b.catalog.combos[index];
                     self.source_style = if recipe.ultimate { 5 } else { 4 };
                     self.combo_hit = 0;
@@ -1168,7 +1187,7 @@ impl BattleView {
                     if recipe.ultimate {
                         self.ultimate_remaining = recipe.duration;
                         self.effects.ultimate_effect();
-                        self.audio.play(6);
+                        self.audio.play(Sound::Charge);
                     }
                 }
                 DuelEvent::Enemy(index) => {
@@ -1181,7 +1200,7 @@ impl BattleView {
                         );
                         if action.ultimate {
                             self.effects.blur_timer = 0.4;
-                            self.audio.play(6);
+                            self.audio.play(Sound::Charge);
                         }
                         continue;
                     }
@@ -1234,7 +1253,7 @@ impl BattleView {
                     self.ally.play("cry");
                     self.effects.flash_alpha = 0.65;
                     self.effects.shake = 18.;
-                    self.audio.play(7);
+                    self.audio.play(Sound::Ultimate);
                 }
                 DuelEvent::Turn(_) => {}
                 DuelEvent::Closing(phase) => {
@@ -1275,7 +1294,7 @@ impl BattleView {
                                 5.,
                                 0.,
                             );
-                            self.audio.play(6);
+                            self.audio.play(Sound::Charge);
                         }
                         ClosingPhase::Clash => {
                             self.ally.play("horn");
@@ -1285,14 +1304,14 @@ impl BattleView {
                             self.effects
                                 .sheet(Vector2::new(800., 470.), "sunfire", 5., 0.);
                             self.effects.shake = 25.;
-                            self.audio.play(7);
+                            self.audio.play(Sound::Ultimate);
                         }
                         ClosingPhase::Counterkill => {
                             self.boss.play("defeat");
                             self.effects
                                 .sheet(BOSS + Vector2::new(0., -130.), "burst", 5., 0.);
                             self.effects.flash_alpha = 0.8;
-                            self.audio.play(7);
+                            self.audio.play(Sound::Ultimate);
                         }
                         ClosingPhase::Regression => {
                             self.sync_content_actors(b);
@@ -1301,9 +1320,16 @@ impl BattleView {
                                 .sheet(ALLY + Vector2::new(0., -70.), "wave", 2., 0.);
                         }
                         ClosingPhase::Fallen => self.ally.play("defeat"),
-                        ClosingPhase::Collapse => self.audio.stop(),
+                        ClosingPhase::Collapse => {
+                            let duration = b
+                                .snapshot()
+                                .closing
+                                .as_ref()
+                                .map_or(1.4, |closing| if closing.victory { 2.0 } else { 1.4 });
+                            self.audio.fade_music(duration);
+                        }
                         ClosingPhase::Black => {
-                            self.audio.stop();
+                            self.audio.finish();
                             self.effects.reset();
                             self.ally.player.stop();
                             self.boss.player.stop();
@@ -1315,6 +1341,7 @@ impl BattleView {
         }
     }
     pub fn update(&mut self, battle: &mut DemoCombat, dt: f32) {
+        self.audio.update(dt);
         self.elapsed += dt;
         self.energy.tick(dt);
         self.rejected = self
@@ -1631,13 +1658,13 @@ impl BattleView {
             .set_text(&format!("音量：{}%", self.audio.volume_percent()));
     }
     pub fn stop_feedback(&mut self) {
-        self.audio.stop();
+        self.audio.finish();
         self.ally.player.stop();
         self.boss.player.stop();
     }
     pub fn reset_feedback(&mut self) {
         self.closing_phase = None;
-        self.audio.stop();
+        self.audio.reset();
         self.cancel();
         self.settings.close();
         self.move_list.close();
@@ -1727,11 +1754,17 @@ impl BattleView {
         } else {
             Vector2::new(800., 470.)
         };
+        let target_extent = if s.tutorial.is_some_and(|t| t.end_turn_step()) {
+            self.end_turn.get_size() * 0.5 + Vector2::new(15., 15.)
+        } else {
+            Vector2::splat(65.)
+        };
         self.guidance.update(
             s,
             Gesture {
                 origin,
                 target,
+                target_extent,
                 holding: self.held.is_some(),
             },
             self.overlay_open() || self.piles.is_open(),

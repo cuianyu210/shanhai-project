@@ -2,6 +2,7 @@
 use crate::combat::{BattleResult, DemoSnapshot};
 use crate::ui_common::{button, rect, text};
 use godot::classes::control::MouseFilter;
+use godot::classes::line_2d::{LineCapMode, LineJointMode};
 use godot::classes::{
     Button, Control, Line2D, MarginContainer, Node2D, PanelContainer, Polygon2D, StyleBoxFlat,
     VBoxContainer,
@@ -11,15 +12,20 @@ use godot::prelude::*;
 pub struct Gesture {
     pub origin: Option<Vector2>,
     pub target: Vector2,
+    pub target_extent: Vector2,
     pub holding: bool,
 }
 
 pub struct GuidanceUi {
     pointer: Gd<Node2D>,
     route: Gd<Node2D>,
-    dashes: Vec<(Gd<Line2D>, Gd<Line2D>)>,
+    path: (Gd<Line2D>, Gd<Line2D>),
+    sheen: Gd<Line2D>,
     arrowhead: (Gd<Line2D>, Gd<Line2D>),
     destination: Gd<Node2D>,
+    sparks: Vec<Gd<Polygon2D>>,
+    release: f32,
+    waiting: bool,
     age: f32,
     step: Option<u8>,
 }
@@ -29,10 +35,15 @@ impl GuidanceUi {
         route.set_name("TutorialDragPath");
         route.set_z_index(154);
         stage.add_child(&route);
-        let mut dashes = Vec::new();
-        for _ in 0..12 {
-            dashes.push(contrast_line(&mut route));
-        }
+        let path = contrast_line(&mut route);
+        let mut sheen = Line2D::new_alloc();
+        sheen.set_width(3.8);
+        sheen.set_antialiased(true);
+        sheen.set_joint_mode(LineJointMode::ROUND);
+        sheen.set_begin_cap_mode(LineCapMode::ROUND);
+        sheen.set_end_cap_mode(LineCapMode::ROUND);
+        sheen.set_default_color(Color::from_rgb(0.9, 1., 0.96));
+        route.add_child(&sheen);
         let arrowhead = contrast_line(&mut route);
         let mut destination = Node2D::new_alloc();
         destination.set_name("TutorialTargetCorners");
@@ -40,15 +51,52 @@ impl GuidanceUi {
         stage.add_child(&destination);
         for i in 0..4 {
             let (mut back, mut front) = contrast_line(&mut destination);
-            let points = PackedVector2Array::from(&[
-                Vector2::new(-33., -17.),
-                Vector2::new(-33., -33.),
-                Vector2::new(-17., -33.),
-            ]);
+            let points: Vec<Vector2> = (0..=24)
+                .map(|j| {
+                    let angle = std::f32::consts::PI + j as f32 / 24. * std::f32::consts::FRAC_PI_2;
+                    Vector2::new(-22., -22.) + Vector2::new(angle.cos(), angle.sin()) * 24.
+                })
+                .collect();
+            let points = PackedVector2Array::from(points.as_slice());
             for line in [&mut back, &mut front] {
                 line.set_points(&points);
                 line.set_rotation(i as f32 * std::f32::consts::FRAC_PI_2);
             }
+        }
+        // Short sun arcs echo the Fusang light with smooth, open contours.
+        for i in 0..4 {
+            let (mut back, mut front) = contrast_line(&mut destination);
+            let points: Vec<Vector2> = (0..=16)
+                .map(|j| {
+                    let angle = -std::f32::consts::FRAC_PI_2 + (j as f32 / 16. - 0.5) * 0.22;
+                    Vector2::new(angle.cos(), angle.sin()) * 59.
+                })
+                .collect();
+            let points = PackedVector2Array::from(points.as_slice());
+            for line in [&mut back, &mut front] {
+                line.set_points(&points);
+                line.set_rotation(i as f32 * std::f32::consts::FRAC_PI_2);
+            }
+            front.set_default_color(Color::from_rgb(0.96, 0.8, 0.52));
+        }
+        let mut sparks = Vec::new();
+        for i in 0..5 {
+            let mut spark = Polygon2D::new_alloc();
+            let points: Vec<Vector2> = (0..24)
+                .map(|j| {
+                    let angle = j as f32 / 24. * std::f32::consts::TAU;
+                    Vector2::new(angle.cos(), angle.sin()) * 2.8
+                })
+                .collect();
+            spark.set_polygon(&PackedVector2Array::from(points.as_slice()));
+            spark.set_color(if i % 2 == 0 {
+                Color::from_rgb(0.97, 0.8, 0.45)
+            } else {
+                Color::from_rgb(0.72, 1., 0.91)
+            });
+            spark.set_antialiased(true);
+            route.add_child(&spark);
+            sparks.push(spark);
         }
         // A familiar, filled pointer with a dark silhouette; no floating mouse diagram.
         let mut pointer = Node2D::new_alloc();
@@ -65,23 +113,29 @@ impl GuidanceUi {
             Vector2::new(32., 25.),
         ]);
         let mut fill = Polygon2D::new_alloc();
-        fill.set_color(Color::from_rgb(1., 0.97, 0.87));
+        fill.set_color(Color::from_rgb(0.87, 1., 0.94));
         fill.set_polygon(&shape);
         fill.set_antialiased(true);
         pointer.add_child(&fill);
         let mut outline = Line2D::new_alloc();
         outline.set_points(&shape);
         outline.set_closed(true);
-        outline.set_width(3.5);
+        outline.set_width(2.5);
+        outline.set_joint_mode(LineJointMode::ROUND);
+        outline.set_round_precision(16);
         outline.set_antialiased(true);
         outline.set_default_color(Color::from_rgb(0.025, 0.02, 0.035));
         pointer.add_child(&outline);
         let mut ui = Self {
             pointer,
             route,
-            dashes,
+            path,
+            sheen,
             arrowhead,
             destination,
+            sparks,
+            release: 0.,
+            waiting: false,
             age: 0.,
             step: None,
         };
@@ -90,6 +144,8 @@ impl GuidanceUi {
     }
     pub fn reset(&mut self) {
         self.age = 0.;
+        self.release = 0.;
+        self.waiting = false;
         self.step = None;
         self.hide_gesture();
     }
@@ -102,6 +158,7 @@ impl GuidanceUi {
         let Gesture {
             origin,
             target,
+            target_extent,
             holding,
         } = gesture;
         self.hide_gesture();
@@ -113,9 +170,36 @@ impl GuidanceUi {
             self.step = Some(t.step);
         }
         self.age += dt;
-        if blocked || t.is_complete() || t.playing || s.battle_result != BattleResult::InProgress {
+        if blocked || t.is_complete() || s.battle_result != BattleResult::InProgress {
+            self.waiting = false;
+            self.release = 0.;
             return;
         }
+        if t.playing {
+            if self.waiting {
+                self.release = 0.24;
+            }
+            self.waiting = false;
+            self.release = (self.release - dt).max(0.);
+            if self.release > 0. {
+                self.destination.show();
+                self.destination
+                    .set_scale(target_extent / 65. * (1. + (0.24 - self.release) * 1.6));
+                self.destination.set_modulate(Color::from_rgba(
+                    1.,
+                    0.87,
+                    0.56,
+                    self.release / 0.24,
+                ));
+            }
+            return;
+        }
+        self.waiting = true;
+        let breath = (self.age * 3.).sin() * 0.5 + 0.5;
+        self.destination
+            .set_scale(target_extent / 65. * (0.94 + breath * 0.06));
+        self.destination
+            .set_modulate(Color::from_rgba(1., 1., 1., 0.8 + breath * 0.2));
         self.destination.set_position(target);
         self.destination.show();
         if holding {
@@ -141,11 +225,21 @@ impl GuidanceUi {
         ));
         if origin.is_some() {
             self.route.show();
-            for (i, (back, front)) in self.dashes.iter_mut().enumerate() {
-                let u = 0.06 + i as f32 * 0.069;
-                let points = PackedVector2Array::from(&[at(u), at(u + 0.038)]);
-                back.set_points(&points);
-                front.set_points(&points);
+            let points: Vec<Vector2> = (0..=96).map(|i| at(0.04 + i as f32 / 96. * 0.9)).collect();
+            let points = PackedVector2Array::from(points.as_slice());
+            self.path.0.set_points(&points);
+            self.path.1.set_points(&points);
+            let light_start = 0.04 + eased * 0.72;
+            let light: Vec<Vector2> = (0..=24)
+                .map(|i| at(light_start + i as f32 / 24. * 0.16))
+                .collect();
+            self.sheen
+                .set_points(&PackedVector2Array::from(light.as_slice()));
+            for (i, spark) in self.sparks.iter_mut().enumerate() {
+                let u = (self.age * 0.36 + i as f32 / 5.).fract();
+                spark.set_position(at(0.04 + u * 0.9));
+                spark.set_rotation(self.age + i as f32);
+                spark.set_scale(Vector2::splat((std::f32::consts::PI * u).sin()));
             }
             let tip = at(0.96);
             let direction = (target - control).normalized();
@@ -163,14 +257,22 @@ impl GuidanceUi {
 
 fn contrast_line(parent: &mut Gd<Node2D>) -> (Gd<Line2D>, Gd<Line2D>) {
     let mut back = Line2D::new_alloc();
-    back.set_width(7.);
+    back.set_width(6.5);
+    back.set_joint_mode(LineJointMode::ROUND);
+    back.set_begin_cap_mode(LineCapMode::ROUND);
+    back.set_end_cap_mode(LineCapMode::ROUND);
+    back.set_round_precision(16);
     back.set_antialiased(true);
     back.set_default_color(Color::from_rgb(0.025, 0.02, 0.035));
     parent.add_child(&back);
     let mut front = Line2D::new_alloc();
     front.set_width(2.5);
+    front.set_joint_mode(LineJointMode::ROUND);
+    front.set_begin_cap_mode(LineCapMode::ROUND);
+    front.set_end_cap_mode(LineCapMode::ROUND);
+    front.set_round_precision(16);
     front.set_antialiased(true);
-    front.set_default_color(Color::from_rgb(1., 0.92, 0.72));
+    front.set_default_color(Color::from_rgb(0.75, 1., 0.9));
     parent.add_child(&front);
     (back, front)
 }

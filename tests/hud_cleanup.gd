@@ -64,5 +64,6 @@ func verify():
     print("HUD_CLEANUP_PASS ",root.size)
     main.queue_free()
     await process_frame
-    await create_timer(0.1).timeout
+    # Let the audio mixer release stopped streams before tearing down the engine.
+    await create_timer(0.5).timeout
     quit()

@@ -48,3 +48,6 @@ print('INK_ART_READY portraits=16 skins=3 stage_wash=1')
 # Current frame style lives in one shared generator.
 import runpy
 runpy.run_path(str(ROOT/'tools/generate_card_skin.py'), run_name='__main__')
+
+# Keep bootstrap runs aligned with the current symbolic portrait set.
+runpy.run_path(str(ROOT/'tools/generate_symbolic_cards.py'), run_name='__main__')

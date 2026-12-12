@@ -1,0 +1,277 @@
+{
+  "music_model": "ACE-Step/acestep-v15-xl-sft",
+  "caption": "Instrumental Chinese mythological boss battle in Tanggu beneath the Fusang sun tree. Tense D minor pentatonic dizi and erhu motifs, guzheng and pipa ostinatos, deep Chinese war drums, urgent orchestral strings, low brass. Powerful cinematic game combat, restrained distorted guitar accents at climax, clear melodic identity, steady 120 BPM 4/4 groove, evolving intensity then return to opening motif, continuous battle underscore.",
+  "selection": {
+    "seed": 2026121203,
+    "score": 0.18686403177493316,
+    "tempo": 120.01009357454119,
+    "start_seconds": 4.04,
+    "duration": 111.992,
+    "blend_seconds": 1.984
+  },
+  "sfx_model": "OpenSound/EzAudio s3_xl",
+  "sfx_sources": [
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612150,
+      "prompt": "Ancient jade magic gathering energy, rising airy wind and resonant glass harmonics, focused short crescendo, isolated sound effect no music",
+      "target_duration": 1.3,
+      "asset": "charge"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612210,
+      "prompt": "A short triumphant ancient bronze gong strike with jade crystal chimes and a fast wind flourish, isolated game notification sound effect",
+      "target_duration": 0.7,
+      "asset": "combo"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612190,
+      "prompt": "One fierce mythical bird screech, metallic avian roar with wind, powerful short creature call, isolated sound effect no music",
+      "target_duration": 1.1,
+      "asset": "cry"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612200,
+      "prompt": "Ancient creature transforming in jade magic, deep rising resonant roar, crystalline energy and swelling wind, isolated cinematic sound effect no music",
+      "target_duration": 2.0,
+      "asset": "evolution"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612130,
+      "prompt": "A magical jade shield blocks a strike, solid resonant stone impact with a short bright crystalline shimmer, isolated sound effect",
+      "target_duration": 0.65,
+      "asset": "guard"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612141,
+      "prompt": "A massive mythical beast slams a stone floor, powerful deep impact with crunchy rock fragments and short sub bass tail, isolated game sound effect",
+      "target_duration": 0.7,
+      "asset": "heavy_2"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612142,
+      "prompt": "A massive mythical beast slams a stone floor, powerful deep impact with crunchy rock fragments and short sub bass tail, isolated game sound effect",
+      "target_duration": 0.7,
+      "asset": "heavy_3"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612140,
+      "prompt": "A massive mythical beast slams a stone floor, powerful deep impact with crunchy rock fragments and short sub bass tail, isolated game sound effect",
+      "target_duration": 0.7,
+      "asset": "heavy"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612121,
+      "prompt": "A single sharp powerful beast claw slash, fast cutting air swoosh and dry organic impact, isolated game sound effect, no music",
+      "target_duration": 0.24,
+      "asset": "hit_2"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612122,
+      "prompt": "A single sharp powerful beast claw slash, fast cutting air swoosh and dry organic impact, isolated game sound effect, no music",
+      "target_duration": 0.24,
+      "asset": "hit_3"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612120,
+      "prompt": "A single sharp powerful beast claw slash, fast cutting air swoosh and dry organic impact, isolated game sound effect, no music",
+      "target_duration": 0.24,
+      "asset": "hit"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612181,
+      "prompt": "A heavy horned beast charges and strikes armor, hard low impact and cracking stone with a short air rush, isolated sound effect no music",
+      "target_duration": 0.45,
+      "asset": "horn_2"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612182,
+      "prompt": "A heavy horned beast charges and strikes armor, hard low impact and cracking stone with a short air rush, isolated sound effect no music",
+      "target_duration": 0.45,
+      "asset": "horn_3"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612180,
+      "prompt": "A heavy horned beast charges and strikes armor, hard low impact and cracking stone with a short air rush, isolated sound effect no music",
+      "target_duration": 0.45,
+      "asset": "horn"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612171,
+      "prompt": "A huge furred beast tail whipping rapidly through the air and hitting stone, broad fast swish with a weighty dry impact, isolated sound effect",
+      "target_duration": 0.4,
+      "asset": "tail_2"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612172,
+      "prompt": "A huge furred beast tail whipping rapidly through the air and hitting stone, broad fast swish with a weighty dry impact, isolated sound effect",
+      "target_duration": 0.4,
+      "asset": "tail_3"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612170,
+      "prompt": "A huge furred beast tail whipping rapidly through the air and hitting stone, broad fast swish with a weighty dry impact, isolated sound effect",
+      "target_duration": 0.4,
+      "asset": "tail"
+    },
+    {
+      "model": "OpenSound/EzAudio s3_xl",
+      "seed": 612160,
+      "prompt": "A gigantic mythical beast unleashes a devastating shockwave, explosive thunder impact and roaring wind with deep sub bass, isolated sound effect no music",
+      "target_duration": 1.7,
+      "asset": "ultimate"
+    }
+  ],
+  "runtime_music_sha256": "b4dfe2da69b7beab45b50d840334cad7d0d272805aea96b4bac47aecb7b321d5",
+  "validation": {
+    "music_seconds": 111.992,
+    "sample_rate": 48000,
+    "boundary_jump": 0.00011518533574417233,
+    "within_track_99_9_percentile_jump": 0.17121224217489617,
+    "repeat_cycles": 5,
+    "sfx": [
+      {
+        "file": "cancel.wav",
+        "sample_rate": 48000,
+        "duration": 0.12,
+        "sha256": "6f696055d27f04e4ce12cb0b2b09527b7fcb3fc44448d7666e10e98a451863c0"
+      },
+      {
+        "file": "charge.wav",
+        "sample_rate": 48000,
+        "duration": 1.3,
+        "sha256": "b8112e55ac0dfe60f9be4eb250cda79bace108133747644159f1bf914bd30a2e"
+      },
+      {
+        "file": "combo.wav",
+        "sample_rate": 48000,
+        "duration": 0.7,
+        "sha256": "e2e9566fff0724b3b50651f1dece7fbdd573154f76cbc6706bbe3e06fb6d0117"
+      },
+      {
+        "file": "cry.wav",
+        "sample_rate": 48000,
+        "duration": 1.1,
+        "sha256": "945bcfa5ed8f51b86e58a22afc6d5cb76cd4169d723cf424c585265d61229d71"
+      },
+      {
+        "file": "evolution.wav",
+        "sample_rate": 48000,
+        "duration": 2.0,
+        "sha256": "8c00e741d98749379b2b2670182d335b4e60cce3df3bc2049002987d9274132f"
+      },
+      {
+        "file": "guard.wav",
+        "sample_rate": 48000,
+        "duration": 0.65,
+        "sha256": "293275a6eeb490ceff85e9baae17c3f12def9ec88d0d5583a5e034064e58eb87"
+      },
+      {
+        "file": "heavy.wav",
+        "sample_rate": 48000,
+        "duration": 0.7,
+        "sha256": "33662d73ae0c45065964e1f4d8f53af4b9ddd7c02fbc4733a4425d80520fd942"
+      },
+      {
+        "file": "heavy_2.wav",
+        "sample_rate": 48000,
+        "duration": 0.7,
+        "sha256": "cec82299059ff14a361ee0c885233ee053da4a1115379358311d1e77ee76b6ae"
+      },
+      {
+        "file": "heavy_3.wav",
+        "sample_rate": 48000,
+        "duration": 0.7,
+        "sha256": "29d5f2f024e6fcd4afa1c0098dd05b328ef358fb0199d9a6232b74ac0f31c039"
+      },
+      {
+        "file": "hit.wav",
+        "sample_rate": 48000,
+        "duration": 0.24,
+        "sha256": "36846eeefe96ae2c35def9abf0dd8a2269fdb38e06d337f8ef2bc369fe70d16e"
+      },
+      {
+        "file": "hit_2.wav",
+        "sample_rate": 48000,
+        "duration": 0.24,
+        "sha256": "0eccb982bd49328be503326d3fa63fc5f54e7ec04de5ee90b470131560b1c9df"
+      },
+      {
+        "file": "hit_3.wav",
+        "sample_rate": 48000,
+        "duration": 0.24,
+        "sha256": "f47a350b60360152009b1d0ed0d78775ad1db61c62b9251ba0733f4582968ae1"
+      },
+      {
+        "file": "horn.wav",
+        "sample_rate": 48000,
+        "duration": 0.45,
+        "sha256": "c25e5232bc1a69792d347003955c8ac66573165fb52eba2675057d7508443666"
+      },
+      {
+        "file": "horn_2.wav",
+        "sample_rate": 48000,
+        "duration": 0.45,
+        "sha256": "4298835a99568e80ce4cf5542b7f114f4beac8b7f3abc803180bf36d9e2ce9ac"
+      },
+      {
+        "file": "horn_3.wav",
+        "sample_rate": 48000,
+        "duration": 0.45,
+        "sha256": "ee6d94d2467287bc3005d532ddee43c65bcc3c9715881f53b9a98c9b1cb68174"
+      },
+      {
+        "file": "status.wav",
+        "sample_rate": 48000,
+        "duration": 0.32,
+        "sha256": "434277178abcf4847d8a5119408a77000df00d983216dc4ee6bc9a25c98f5dd5"
+      },
+      {
+        "file": "submit.wav",
+        "sample_rate": 48000,
+        "duration": 0.14,
+        "sha256": "a9b7010c0421f3399ce4385b3c5af5a0e6b472eeb074919a52322948b918eafb"
+      },
+      {
+        "file": "tail.wav",
+        "sample_rate": 48000,
+        "duration": 0.4,
+        "sha256": "a2757d71cf0305aceb082aef1476a0f30b2d91834bf440d41ec6416969c598d8"
+      },
+      {
+        "file": "tail_2.wav",
+        "sample_rate": 48000,
+        "duration": 0.4,
+        "sha256": "6c9f582609629e6a5d246cd2fa5db008c3db97d428591486a3cc35e275162f7a"
+      },
+      {
+        "file": "tail_3.wav",
+        "sample_rate": 48000,
+        "duration": 0.4,
+        "sha256": "2b691444821cfb63f256b4c84dd6f488d14f79bbfa2a58807e1e31e169b3725d"
+      },
+      {
+        "file": "ultimate.wav",
+        "sample_rate": 48000,
+        "duration": 1.7,
+        "sha256": "522935f6ab98374bc6d9c3bfa14c9b24d0a5dbc4adb04efc2dc3c366f63239a7"
+      }
+    ]
+  }
+}

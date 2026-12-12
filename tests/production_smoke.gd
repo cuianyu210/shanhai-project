@@ -21,6 +21,9 @@ func verify():
     assert(not main.get_node("StageLayer/CombatRoom/CombatSceneContainer").has_node("ExhaustPileButton"))
     for _i in range(3): await process_frame
     var stage=main.get_node("StageLayer/CombatRoom/CombatSceneContainer")
+    var music=stage.get_node("BattleMusic")
+    assert(music.playing and music.stream.loop)
+    assert(music.stream.resource_path=="res://audio/music/tanggu_battle.ogg")
     var catalog=JSON.parse_string(FileAccess.get_file_as_string("res://content/opening.json"))
     var encounter=catalog.encounters.filter(func(e):return e.id=="opening.duel")[0]
     var enemy_stage=catalog.stages.filter(func(s):return s.id==encounter.enemy_stage)[0]
@@ -60,5 +63,6 @@ func verify():
     print("PRODUCTION_SMOKE_PASS no_test_controls=true")
     main.queue_free()
     await process_frame
-    await create_timer(0.1).timeout
+    # Let the audio mixer release stopped streams before tearing down the engine.
+    await create_timer(0.5).timeout
     quit()
