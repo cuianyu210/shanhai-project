@@ -51,6 +51,70 @@ def pose_timeline(creature, clip, spec, source, idle):
     return [idle]+source+[idle], times, duration
 
 
+# Use the same neutral painting as the action clips. Cross-fading independently
+# painted poses made the fur crawl and the feet slide, even on interpolated frames.
+IDLE_SECONDS = {"zheng_young": 3.2, "zheng_duel": 3.6, "jinwu_final": 4.0, "zheng_cub": 3.0}
+
+
+def breathing_idle(creature, pose):
+    """Warp the upper body in source pixels; leave the planted feet untouched."""
+    count = round(IDLE_SECONDS[creature] * FPS)
+    y, x = np.indices((pose.height, pose.width), dtype=np.float32)
+
+    def smooth(t):
+        t = np.clip(t, 0, 1)
+        return t * t * (3 - 2 * t)
+
+    # Masks are defined in the 512px source cells, not viewport coordinates.
+    assert pose.size == (512, 512)
+    planted = smooth((454 - y) / 115)
+    if creature == "jinwu_final":
+        chest = np.exp(-((x - 197) / 108)**2 - ((y - 308) / 95)**2)
+        tips = smooth((x - 280) / 170) * smooth((365 - y) / 120)
+        lift = 1.1 + 1.8 * chest
+        sway = 0.9 * tips
+    else:
+        chest = np.exp(-((x - 324) / 95)**2 - ((y - 330) / 86)**2)
+        tips = smooth((220 - x) / 161) * smooth((438 - y) / 110)
+        lift = 1.4 + 2.4 * chest
+        sway = -1.5 * tips
+    # Premultiplied interpolation avoids dark fringes around feathers and fur.
+    src = np.array(pose, dtype=np.float32)
+    src[:, :, :3] *= src[:, :, 3:] / 255
+    yield pose
+    for index in range(1, count):
+        angle = math.tau * index / count
+        breath = (1 - math.cos(angle)) / 2
+        # Small phase lag at the tips; both signals are periodic and start at rest.
+        follow = breath * (1 - 0.4 * math.sin(angle))
+        sx = x - planted * (sway * follow + 0.6 * chest * breath)
+        sy = y + planted * (lift * breath + 3.0 * tips * follow)
+        ix = np.clip(sx.astype(int), 0, pose.width - 2)
+        iy = np.clip(sy.astype(int), 0, pose.height - 2)
+        fx, fy = (sx - ix.astype('f'))[..., None], (sy - iy.astype('f'))[..., None]
+        a = src[iy, ix] * (1 - fx) + src[iy, ix + 1] * fx
+        b = src[iy + 1, ix] * (1 - fx) + src[iy + 1, ix + 1] * fx
+        result = a * (1 - fy) + b * fy
+        result[:, :, :3] *= 255 / np.maximum(result[:, :, 3:], 0.001)
+        frame = Image.fromarray(np.rint(np.clip(result, 0, 255)).astype('uint8'))
+        frame.paste(pose.crop((0, 454, 512, 512)), (0, 454))
+        yield frame
+
+
+def bake_idle(source, creature, spec):
+    pose = read_frames(source, spec)[0]
+    duration = IDLE_SECONDS[creature]
+    count = round(FPS * duration)
+    columns = math.ceil(math.sqrt(count))
+    atlas = Image.new("RGBA", (columns * 512, math.ceil(count / columns) * 512))
+    for i, frame in enumerate(breathing_idle(creature, pose)):
+        atlas.paste(frame, (i % columns * 512, i // columns * 512))
+    atlas.save(ROOT / spec["path"].removeprefix("res://"))
+    print(f"BAKED {creature}/idle frames={count} fps={FPS}", flush=True)
+    return dict(spec, columns=columns, frames=count, duration=duration, fps=FPS,
+                return_to_idle=False, interpolation="anchored-breathing")
+
+
 def pair_backgrounds(frame):
     size = frame.width
     result = Image.new("RGB", (size*2, size))
@@ -109,10 +173,22 @@ def write_scene(creature, clips):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rife", type=Path, required=True)
+    parser.add_argument("--rife", type=Path)
+    parser.add_argument("--idle-only", action="store_true", help="Refresh idle from original poses only")
     parser.add_argument("--source", type=Path, default=ROOT/"art/animation_keys")
     parser.add_argument("--work", type=Path, default=ROOT/"output/animation-30fps/bake")
     args = parser.parse_args()
+    if args.idle_only:
+        path = ASSETS / "manifest.json"
+        baked = json.loads(path.read_text(encoding="utf-8"))
+        original = json.loads((args.source / "images/creatures/duel/manifest.json").read_text(encoding="utf-8"))
+        for creature, clips in baked["creatures"].items():
+            clips["idle"] = bake_idle(args.source, creature, original["creatures"][creature]["idle"])
+            write_scene(creature, {"idle": clips["idle"]})
+        path.write_text(json.dumps(baked, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+        return
+    if args.rife is None:
+        parser.error("--rife is required when baking action clips")
     exe = args.rife.resolve()
     model = exe.parent/"rife-v4.6"
     if not exe.is_file() or not (model/"flownet.bin").is_file():
@@ -176,6 +252,11 @@ def main():
     previews.mkdir(exist_ok=True)
     total_frames = 0
     for creature, clip, spec, keys, times, duration, offset in jobs:
+        if clip == "idle":
+            target = bake_idle(source, creature, spec)
+            result["creatures"].setdefault(creature, {})[clip] = target
+            total_frames += target["frames"]
+            continue
         count = round(duration*FPS)
         frames = []
         for index in range(count):

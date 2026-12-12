@@ -7,9 +7,9 @@
       "idle": {
         "path": "res://images/creatures/duel/zheng_young/idle.png",
         "size": 512,
-        "columns": 6,
-        "frames": 36,
-        "duration": 1.2,
+        "columns": 10,
+        "frames": 96,
+        "duration": 3.2,
         "loop": true,
         "foot_anchor": [
           256.0,
@@ -17,7 +17,8 @@
         ],
         "source_scale": 0.921212,
         "fps": 30,
-        "return_to_idle": false
+        "return_to_idle": false,
+        "interpolation": "anchored-breathing"
       },
       "claw": {
         "path": "res://images/creatures/duel/zheng_young/claw.png",
@@ -219,9 +220,9 @@
       "idle": {
         "path": "res://images/creatures/duel/zheng_duel/idle.png",
         "size": 512,
-        "columns": 6,
-        "frames": 36,
-        "duration": 1.2,
+        "columns": 11,
+        "frames": 108,
+        "duration": 3.6,
         "loop": true,
         "foot_anchor": [
           256.0,
@@ -229,7 +230,8 @@
         ],
         "source_scale": 0.932515,
         "fps": 30,
-        "return_to_idle": false
+        "return_to_idle": false,
+        "interpolation": "anchored-breathing"
       },
       "bite": {
         "path": "res://images/creatures/duel/zheng_duel/bite.png",
@@ -461,9 +463,9 @@
       "idle": {
         "path": "res://images/creatures/duel/jinwu_final/idle.png",
         "size": 512,
-        "columns": 6,
-        "frames": 36,
-        "duration": 1.2,
+        "columns": 11,
+        "frames": 120,
+        "duration": 4.0,
         "loop": true,
         "foot_anchor": [
           256.0,
@@ -471,7 +473,8 @@
         ],
         "source_scale": 0.892368,
         "fps": 30,
-        "return_to_idle": false
+        "return_to_idle": false,
+        "interpolation": "anchored-breathing"
       },
       "pounce": {
         "path": "res://images/creatures/duel/jinwu_final/pounce.png",
@@ -643,9 +646,9 @@
       "idle": {
         "path": "res://images/creatures/duel/zheng_cub/idle.png",
         "size": 512,
-        "columns": 7,
-        "frames": 42,
-        "duration": 1.4,
+        "columns": 10,
+        "frames": 90,
+        "duration": 3.0,
         "loop": true,
         "foot_anchor": [
           256.0,
@@ -653,7 +656,8 @@
         ],
         "source_scale": 1.027027,
         "fps": 30,
-        "return_to_idle": false
+        "return_to_idle": false,
+        "interpolation": "anchored-breathing"
       },
       "hit": {
         "path": "res://images/creatures/duel/zheng_cub/hit.png",
