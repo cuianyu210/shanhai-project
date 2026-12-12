@@ -9,7 +9,7 @@ use crate::diagnostics::DiagnosticLog;
 use crate::evolution_state::EvolutionState;
 use crate::tutorial::TutorialState;
 use serde_json::{Value, json};
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 
 const STARTING_HAND_SIZE: usize = 5;
 pub const MAX_HAND_SIZE: usize = 10;
@@ -240,6 +240,24 @@ pub struct PendingChoice {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct RecipeState {
+    pub unlocked: bool,
+    pub used: bool,
+}
+
+// Legacy slots only represent their original recipe families. New recipes
+// are addressed by their full content ID, never by their position in F1.
+fn legacy_recipe_id(stage: &str, id: ComboId) -> String {
+    let key = match id {
+        ComboId::Normal => "normal",
+        ComboId::Ultimate => "ultimate",
+        ComboId::Fortify => "fortify",
+        ComboId::Fracture => "fracture",
+    };
+    format!("{stage}.{key}")
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct DemoSnapshot {
     pub stage: GrowthStage,
     pub evolution_used: bool,
@@ -266,6 +284,8 @@ pub struct DemoSnapshot {
     pub combo_used: bool,
     pub combos_used: [bool; COMBO_COUNT],
     pub combos_unlocked: [bool; COMBO_COUNT],
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub recipes: BTreeMap<String, RecipeState>,
     pub ultimate_active: bool,
     pub hand_limit: usize,
     pub tutorial: Option<TutorialState>,
@@ -598,6 +618,7 @@ impl DemoCombat {
             combo_used: self.combo.used()[ComboId::Normal as usize],
             combos_used: self.combo.used(),
             combos_unlocked: self.combo.unlocked(),
+            recipes: BTreeMap::new(),
             ultimate_active: self.ultimate_active(),
             hand_limit: MAX_HAND_SIZE,
             tutorial: self.tutorial,
@@ -705,10 +726,23 @@ impl DemoCombat {
             })
             .collect();
         s.combo_remaining_ms = b.combo_remaining();
-        s.combos_used = [false; COMBO_COUNT];
-        s.combos_unlocked = [true; COMBO_COUNT];
-        s.combo_used = false;
-        s.combo_unlocked = true;
+        for key in &b.stage().combos {
+            s.recipes.insert(
+                key.clone(),
+                RecipeState {
+                    unlocked: !d.locked_combos.contains(key),
+                    used: d.used_combos.contains(key),
+                },
+            );
+        }
+        for recipe in &crate::combos::COMBOS {
+            let key = legacy_recipe_id(&d.stage, recipe.id);
+            let state = s.recipes.get(&key);
+            s.combos_used[recipe.id as usize] = state.is_some_and(|v| v.used);
+            s.combos_unlocked[recipe.id as usize] = state.is_some_and(|v| v.unlocked);
+        }
+        s.combo_used = s.combos_used[ComboId::Normal as usize];
+        s.combo_unlocked = s.recipes.values().all(|v| v.unlocked);
         s
     }
     pub fn display_name(&self, kind: CardKind) -> &str {
@@ -867,9 +901,19 @@ impl DemoCombat {
         self.ally.spirit.saturating_sub(self.reserved_energy())
     }
     pub fn set_combo_unlocked(&mut self, unlocked: bool) {
+        if let Some(b) = &mut self.duel {
+            for key in b.stage().combos.clone() {
+                b.set_recipe_unlocked(&key, unlocked);
+            }
+            return;
+        }
         self.combo.set_all_unlocked(unlocked);
     }
     pub fn set_recipe_unlocked(&mut self, id: ComboId, unlocked: bool) {
+        if let Some(b) = &mut self.duel {
+            b.set_recipe_unlocked(&legacy_recipe_id(&b.stage().id, id), unlocked);
+            return;
+        }
         self.combo.set_unlocked(id, unlocked);
     }
     pub fn ultimate_active(&self) -> bool {

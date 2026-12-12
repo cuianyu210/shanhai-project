@@ -21,6 +21,7 @@ pub struct DuelSnapshot {
     pub turn: u32,
     pub choice: Option<crate::combat::PendingChoice>,
     pub used_combos: Vec<String>,
+    pub locked_combos: Vec<String>,
     pub intent: String,
     pub result: crate::combat::BattleResult,
     pub closing: Option<ClosingState>,
@@ -98,6 +99,7 @@ pub struct DuelCombat {
     resolving_card: Option<(u64, usize)>,
     combo_stack: Vec<String>,
     used_combos: BTreeSet<String>,
+    locked_combos: BTreeSet<String>,
     last_combo_time: Option<f64>,
     clock: f64,
     submissions: BTreeMap<u64, f64>,
@@ -157,6 +159,7 @@ impl DuelCombat {
             resolving_card: None,
             combo_stack: Vec::new(),
             used_combos: BTreeSet::new(),
+            locked_combos: BTreeSet::new(),
             last_combo_time: None,
             clock: 0.,
             submissions: BTreeMap::new(),
@@ -220,6 +223,7 @@ impl DuelCombat {
             turn: self.turn,
             choice: self.choice.clone(),
             used_combos: self.used_combos.iter().cloned().collect(),
+            locked_combos: self.locked_combos.iter().cloned().collect(),
             intent: self.catalog.actions[self.intent].id.clone(),
             result: self.result,
             closing: self.closing.clone(),
@@ -247,29 +251,33 @@ impl DuelCombat {
         )
     }
     pub fn can_play(&self, id: u64) -> bool {
-        !self.input_locked()
-            && self.zones.hand.contains(&id)
-            && !self.reserved().contains(&id)
-            && self.card(id).is_some_and(|c| {
-                c.cost <= self.available_energy()
-                    && (!c.effects.contains(&Effect::ExhaustChoice)
-                        || self
-                            .zones
-                            .hand
-                            .iter()
-                            .any(|v| *v != id && !self.reserved().contains(v)))
-            })
+        self.validate_play(id).is_ok()
     }
-    pub fn submit(&mut self, id: u64) -> Result<(), CombatError> {
+    fn validate_play(&self, id: u64) -> Result<(), CombatError> {
         if self.input_locked() {
             return Err(CombatError::Busy);
         }
-        if !self.zones.hand.contains(&id) || self.reserved().contains(&id) {
+        let reserved = self.reserved();
+        if !self.zones.hand.contains(&id) || reserved.contains(&id) {
             return Err(CombatError::CardNotInHand(id));
         }
-        if !self.can_play(id) {
+        let card = self.card(id).ok_or(CombatError::CardNotInHand(id))?;
+        if card.cost > self.available_energy() {
             return Err(CombatError::InsufficientSpirit);
         }
+        if card.effects.contains(&Effect::ExhaustChoice)
+            && !self
+                .zones
+                .hand
+                .iter()
+                .any(|v| *v != id && !reserved.contains(v))
+        {
+            return Err(CombatError::NoChoiceTarget);
+        }
+        Ok(())
+    }
+    pub fn submit(&mut self, id: u64) -> Result<(), CombatError> {
+        self.validate_play(id)?;
         self.submissions.insert(id, self.clock);
         self.queue.push_back(Request::Card(id));
         Ok(())
@@ -399,7 +407,17 @@ impl DuelCombat {
                 self.events.push(DuelEvent::EvolutionStarted);
                 continue;
             }
-            self.clock += f64::from(dt);
+            if self.choice.is_some() {
+                continue;
+            }
+            if self.active.is_none() {
+                self.begin_next();
+            }
+            // Count submission time, excluding only forced playback. Inspecting
+            // a pile, settings or F1 never pauses the model's combo clock.
+            if !self.active.as_ref().is_some_and(|a| a.enemy) && !self.ultimate_active() {
+                self.clock += f64::from(dt);
+            }
             if self
                 .last_combo_time
                 .is_some_and(|t| self.clock - t > 4.000001)
@@ -410,12 +428,6 @@ impl DuelCombat {
             {
                 self.combo_stack.clear();
                 self.last_combo_time = None;
-            }
-            if self.choice.is_some() {
-                continue;
-            }
-            if self.active.is_none() {
-                self.begin_next();
             }
             let Some(mut action) = self.active.take() else {
                 continue;
@@ -782,6 +794,21 @@ impl DuelCombat {
         let submitted = self.submissions.remove(&id).unwrap_or(self.clock);
         self.record_combo(&card.id, submitted);
     }
+    pub fn set_recipe_unlocked(&mut self, id: &str, unlocked: bool) -> bool {
+        if !self.stage().combos.iter().any(|key| key == id) {
+            return false;
+        }
+        let changed = if unlocked {
+            self.locked_combos.remove(id)
+        } else {
+            self.locked_combos.insert(id.into())
+        };
+        if changed {
+            self.combo_stack.clear();
+            self.last_combo_time = None;
+        }
+        true
+    }
     fn record_combo(&mut self, card: &str, submitted: f64) {
         if self
             .last_combo_time
@@ -796,7 +823,9 @@ impl DuelCombat {
             .iter()
             .filter_map(|id| self.catalog.combo(id))
             .filter(|c| {
-                !self.used_combos.contains(&c.id) && c.sequence.starts_with(&self.combo_stack)
+                !self.used_combos.contains(&c.id)
+                    && !self.locked_combos.contains(&c.id)
+                    && c.sequence.starts_with(&self.combo_stack)
             })
             .collect();
         if let Some(done) = eligible

@@ -1296,7 +1296,7 @@ impl BattleView {
                         }
                         ClosingPhase::Regression => {
                             self.sync_content_actors(b);
-                            self.ally.play("defeat");
+                            self.ally.play(crate::content_resources::REGRESSION_CLIP);
                             self.effects
                                 .sheet(ALLY + Vector2::new(0., -70.), "wave", 2., 0.);
                         }

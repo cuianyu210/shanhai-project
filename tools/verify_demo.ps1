@@ -25,6 +25,7 @@ function Invoke-Check([string]$Program, [string[]]$Arguments, [string]$Log, [str
 Invoke-Check $GodotEngine @('--version') 'engine-version.log' '4.7.2'
 Invoke-Check 'cargo' @('fmt','--manifest-path','rust/Cargo.toml','--','--check') 'format.log'
 Invoke-Check 'cargo' @('test','--offline','--locked','--manifest-path','rust/Cargo.toml') 'rust-tests.log' 'test result: ok'
+Invoke-Check 'cargo' @('test','--offline','--locked','--manifest-path','rust/Cargo.toml','--example','duel_balance') 'duel-policy-tests.log' 'test result: ok'
 Invoke-Check 'cargo' @('clippy','--offline','--locked','--manifest-path','rust/Cargo.toml','--all-targets','--all-features','--','-D','warnings') 'clippy.log'
 Invoke-Check 'cargo' @('build','--offline','--locked','--manifest-path','rust/Cargo.toml','--features','test-harness') 'harness-build.log'
 Invoke-Check $GodotEngine @('--headless','--editor','--path','.','--import') 'import.log'

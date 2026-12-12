@@ -5,6 +5,8 @@ use godot::{
     prelude::*,
 };
 
+pub(crate) const REGRESSION_CLIP: &str = "defeat";
+
 pub(crate) fn validate(catalog: &ContentCatalog) -> Result<(), ContentError> {
     let mut loader = ResourceLoader::singleton();
     for card in &catalog.cards {
@@ -35,7 +37,7 @@ pub(crate) fn validate(catalog: &ContentCatalog) -> Result<(), ContentError> {
         .collect();
     for e in &catalog.encounters {
         if let Some(scene) = &e.regression_scene {
-            scenes.push((scene, vec!["idle", "hit"]));
+            scenes.push((scene, vec!["idle", "hit", REGRESSION_CLIP]));
         }
     }
     for (path, clips) in scenes {

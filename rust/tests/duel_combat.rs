@@ -5,6 +5,60 @@ fn catalog() -> Arc<ContentCatalog> {
     Arc::new(ContentCatalog::from_json(include_str!("../../content/opening.json")).unwrap())
 }
 
+fn submit_one(b: &mut DuelCombat, key: &str) {
+    let id = b
+        .snapshot()
+        .zones
+        .hand
+        .into_iter()
+        .find(|&id| b.card(id).unwrap().id == format!("zheng.one.{key}"))
+        .unwrap();
+    b.submit(id).unwrap();
+}
+
+#[test]
+fn forced_enemy_ultimate_preserves_only_the_unspent_combo_window() {
+    let mut b = DuelCombat::new(catalog(), "opening.duel", 2625).unwrap();
+    submit_one(&mut b, "hidden_claw");
+    b.advance(0.61).unwrap();
+    b.end_turn(1).unwrap();
+    b.advance(4.).unwrap();
+    for card in [
+        "gather",
+        "tail_guard",
+        "trail_pounce",
+        "coiled",
+        "read_wind",
+    ] {
+        submit_one(&mut b, card);
+        b.advance(0.61).unwrap();
+    }
+    assert_eq!(b.snapshot().intent, "jinwu.ultimate");
+    assert_eq!(b.snapshot().counter, 1);
+    let mut queued = b.clone();
+    submit_one(&mut queued, "stone_rend");
+    submit_one(&mut queued, "stone_cry");
+    queued.advance(7.).unwrap();
+    submit_one(&mut b, "stone_rend");
+    b.advance(0.7).unwrap();
+    assert!(b.input_locked());
+    let remaining = b.combo_remaining();
+    b.advance(3.4).unwrap();
+    assert_eq!(b.combo_remaining(), remaining);
+    b.advance(0.2).unwrap();
+    assert!(!b.input_locked());
+    assert!((3298..=3302).contains(&b.combo_remaining()));
+    let mut late = b.clone();
+    late.advance(3.4).unwrap();
+    submit_one(&mut late, "stone_cry");
+    late.advance(2.).unwrap();
+    assert!(late.snapshot().used_combos.is_empty());
+    submit_one(&mut b, "stone_cry");
+    b.advance(2.).unwrap();
+    assert_eq!(b.snapshot().used_combos, ["zheng.one.fracture"]);
+    assert_eq!(b.snapshot().used_combos, queued.snapshot().used_combos);
+}
+
 #[test]
 fn a_configured_card_pays_once_and_advances_the_enemy_once() {
     let mut battle = DuelCombat::new(catalog(), "opening.duel", 42).unwrap();
@@ -27,6 +81,25 @@ fn a_configured_card_pays_once_and_advances_the_enemy_once() {
     assert_eq!(after.counter, before.counter - 1);
     assert!(after.zones.discard_pile.contains(&id));
     assert!(battle.violations().is_empty());
+}
+
+#[test]
+fn exhaust_without_a_free_card_is_not_an_energy_failure() {
+    use shanhai_project::combat::CombatError;
+    let mut b = DuelCombat::new(catalog(), "opening.duel", 37).unwrap();
+    let hand = b.snapshot().zones.hand;
+    let burn = *hand
+        .iter()
+        .find(|&&i| b.card(i).unwrap().id == "zheng.one.burn")
+        .unwrap();
+    for id in hand.into_iter().filter(|&i| i != burn) {
+        b.submit(id).unwrap();
+    }
+    assert_eq!(b.available_energy(), 1);
+    assert!(!b.can_play(burn));
+    assert_eq!(b.submit(burn), Err(CombatError::NoChoiceTarget));
+    assert_eq!(b.reserved().len(), 4);
+    assert_eq!(b.available_energy(), 1);
 }
 
 #[test]
@@ -105,6 +178,55 @@ fn reversing_two_base_cards_changes_the_combo_without_extra_counter_cost() {
         assert_eq!(s.counter, 1);
         assert_eq!(s.used_combos.len(), 1);
     }
+}
+
+#[test]
+fn opening_snapshot_reports_recipe_use_and_resets_it_next_turn() {
+    use shanhai_project::combat::{ComboId, DemoCombat};
+    let mut b = DemoCombat::new_opening(6);
+    for key in ["zheng.one.red_claw", "zheng.one.tail_guard"] {
+        let id = b
+            .snapshot()
+            .zones
+            .hand
+            .into_iter()
+            .find(|&i| b.card_kind(i).unwrap().content().unwrap().id == key)
+            .unwrap();
+        b.submit_card(id, b.card_kind(id).unwrap().target())
+            .unwrap();
+    }
+    b.advance_time(2.5).unwrap();
+    let snapshot = b.snapshot();
+    assert!(snapshot.recipes["zheng.one.cover"].used);
+    assert!(!snapshot.recipes["zheng.one.riposte"].used);
+    assert_eq!(snapshot.recipes.len(), 6);
+    b.set_recipe_unlocked(ComboId::Ultimate, false);
+    assert!(!b.snapshot().combo_unlocked);
+    assert!(!b.snapshot().combos_unlocked[ComboId::Ultimate as usize]);
+    b.end_turn(1).unwrap();
+    b.advance_time(2.).unwrap();
+    let snapshot = b.snapshot();
+    assert!(!snapshot.recipes["zheng.one.cover"].used);
+    assert!(!snapshot.recipes["zheng.one.ultimate"].unlocked);
+}
+
+#[test]
+fn locked_recipe_keeps_both_card_effects_and_the_reverse_recipe() {
+    let mut b = DuelCombat::new(catalog(), "opening.duel", 6).unwrap();
+    assert!(b.set_recipe_unlocked("zheng.one.cover", false));
+    let mut reverse = b.clone();
+    submit_one(&mut b, "red_claw");
+    submit_one(&mut b, "tail_guard");
+    b.advance(3.).unwrap();
+    assert_eq!(
+        (b.snapshot().enemy.health, b.snapshot().ally.guard),
+        (314, 6)
+    );
+    assert!(b.snapshot().used_combos.is_empty());
+    submit_one(&mut reverse, "tail_guard");
+    submit_one(&mut reverse, "red_claw");
+    reverse.advance(3.).unwrap();
+    assert_eq!(reverse.snapshot().used_combos, ["zheng.one.riposte"]);
 }
 
 #[test]
