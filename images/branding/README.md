@@ -15,3 +15,9 @@ python tools/generate_app_icon.py
 ```
 
 PNG、ICO 和 PNG 的 `.import` 文件均应随项目保存。生成器只负责本地格式转换，运行和导出游戏不需要图像 API 或 Pillow。
+
+## 启动画面
+
+「山海 Project」是当前项目代号。`shanhai_splash.png` 采用纯黑底，上排提取图标中的「山海」笔墨，下排为金色花体 `Project`，两行始终一起呈现。`project.godot` 的引擎启动图和 `scenes/branding/splash.tscn` 共用这张 1600×900 PNG。
+
+制作时可用 `python tools/extract_splash.py` 从图标重建，依赖 NumPy、Pillow 和本机 French Script MT（FRSCRIPT.TTF）。英文在栅格化后加入回环和收锋，字体文件不随游戏分发。正式定名后可直接替换启动 PNG 并同步更新制作脚本。

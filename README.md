@@ -1,60 +1,68 @@
-# 山海Project
+# 山海 Project · 汤谷决斗
 
-《山海Project》是一款以《山海经》为世界观的回合制卡牌对战游戏。玩家指挥异兽，运用各自的卡组与连续技战斗，通过动作、打击反馈和技能特效获得具有即时战斗感觉的体验。
+**你可以想很久。但每出一张牌，金乌就离出手更近一步。**
 
-当前为汤谷战斗 Demo，包含狰对金乌、连续操作教学、一、二阶段各 20 张牌和各六套连续技、临时超进化和 F1 出招表。项目使用 Godot + Rust GDExtension 开发，并提供本地诊断日志。
+一场取材于《山海经》的回合制卡牌决斗。深山里，你被金乌追至濒死，狰替你挡下了这一击。接下来，轮到你替它出招。
 
-## 运行
+[English](README.en.md) · [当前版构建](#从源码运行) · [早期试玩包](https://github.com/cuianyu210/shanhai-project/releases/tag/v0.0.1-Alpha) · [完整牌表](docs/Demo实现计划.md) · [反馈](https://github.com/cuianyu210/shanhai-project/issues)
 
-在项目根目录执行：
+![实机演示：狰在金乌插招后使出绝·五尾崩天](docs/media/tanggu.gif)
+
+*上图录自当前源码的教学战斗。公开下载的 [v0.0.1-Alpha](https://github.com/cuianyu210/shanhai-project/releases/download/v0.0.1-Alpha/Shanhai_demo.zip) 是 2026 年 12 月 10 日的早期版本，画面和玩法与当前版有差异。*
+
+## 同样两张牌，你会先出哪张？
+
+狰的一阶段有两张 1 费牌：挥爪打 6，盘尾挡 6。两张牌各自结算，顺序决定额外招式。
+
+| 出牌顺序 | 连续技 | 额外效果 |
+|---|---|---|
+| 挥爪 → 盘尾 | 回锋护身 | 再加 6 点护盾，金乌虚弱 1 次 |
+| 盘尾 → 挥爪 | 回身连袭 | 再打 10 点伤害 |
+
+如果金乌还差 **1 张牌**就扑过来，先挥爪，可能根本等不到盘尾。正式决斗里，连招相邻两张牌要在 **4 秒内**提交，金乌强制出招时计时暂停。你可以等它扑完，再接下一张。
+
+想试动图里的绝招？先用「吐纳」把能量从 3 补到 5，再打 **蓄力 → 挥爪 → 横扫 → 顶撞**。少一张横扫，打出来的就是另一招「裂岳震魄」。
+
+| 一阶段 · 狰 | 临时超进化 · 狰 |
+|:---:|:---:|
+| [![一阶段手牌和金乌意图](docs/media/zheng-1.jpg)](docs/media/zheng-1.jpg) | [![二阶段金色卡面和新形态](docs/media/zheng-2.jpg)](docs/media/zheng-2.jpg) |
+
+## 第一次玩
+
+当前是 **Windows x64 中文序章 Demo**，包括连续教学和一场正式决斗。两阶段各有 20 张牌、6 套连续技。胜负演出后停在黑屏，本版到此结束。山海 Project 是开发代号。
+
+- 拖向金乌打出单体攻击，拖向战场中央使用己方牌或全体牌。右键取消。
+- **F1** 看出招表，**Esc** 关面板或调整音乐和音效。查看牌堆、设置和出招表时，正式连招仍会计时。
+- 没有能量也要手动结束回合。金乌会执行当前预告的招式，即使它刚刚出过手。
+- 可选的 [出牌助手](tools/Shanhai.Advisor/README.md) 可以中途打开。它会模拟不同走法，显示推荐牌和连招余时，由你决定怎么打。
+
+## 从源码运行
+
+Windows x64，PowerShell 7，Rust 1.94+（MSVC 工具链）和 Godot 4.7.2 Mono。把最后两条命令中的 `godot` 换成你本机的 Godot 控制台程序路径，或将它加入 PATH 并命名为 `godot`。
 
 ```powershell
-cargo build --offline --locked --manifest-path rust/Cargo.toml
-& 'D:/UECodes/godot/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64.exe' --path .
+git clone https://github.com/cuianyu210/shanhai-project.git
+cd shanhai-project
+./tools/install_wwise.ps1
+cargo build --locked --manifest-path rust/Cargo.toml
+godot --headless --editor --path . --import --fixed-fps 1000000
+godot --path .
 ```
 
-首次获取工程若本机缺少Cargo依赖，先执行不带--offline的同一构建命令。Rust最低版本为1.94；api-4-5是GDExtension API基线，实际引擎为用户指定的Godot4.7.2 Mono。
+安装脚本从[插件发布页](https://github.com/alessandrofama/wwise-godot-integration/releases/tag/wwise_v2026.1.5)下载并校验 Wwise 2026.1.5，也可用 `-Archive '本地 ZIP 路径'`。仓库自带 Windows SoundBank，游玩无需 Wwise Authoring。只跑 Rust 测试可直接执行 `cargo test --locked --manifest-path rust/Cargo.toml`。
 
-- 敌方单体牌：从手牌拖出目标箭头，指向金乌后松开。
-- 己方牌和全体攻击牌：拖到战场中央。
-- 右键取消；主动点击「结束回合」，空能量不自动换轮。
-- F1开关出招表，Esc 优先关闭出招表或牌堆，也可打开设置分别调节音乐和音效。
-- 点击抽牌堆或弃牌堆图标可按网格查看，滚轮/滚动条浏览更多牌；无消耗区入口。查看出招表、牌区或设置不会暂停正式连招计时。
+## 翻翻源码
 
-## 打包发布版本
-
-在项目根目录执行：
-
-```powershell
-./tools/publish_release.ps1
-```
-
-默认发布到 `D:\Games\Shanhai`，启动文件为 `ShanhaiProject.exe`。脚本会在隔离副本中构建 Rust Release、导出 Windows 版本并检查启动，成功后更新发布文件。现有运行日志保留，被替换的旧版文件备份到项目的 `output/releases/`。
-
-需要其他目录时使用 `-Destination '目标目录'`。首次缺少 Cargo 依赖时，先按上面的运行说明获取依赖；Godot 需安装对应的 Windows 导出模板。发布前请关闭目标目录中的游戏。
-
-## 文档入口
-
-| 文档 | 内容 |
+| 想了解什么 | 从这里读起 |
 |---|---|
-| [玩法设计](docs/玩法设计.md) | 已确认的当前规则 |
-| [战斗数值附表](docs/Demo实现计划.md) | 两阶段完整牌表、连续技费用和追加效果、金乌招式 |
-| [内容接入](docs/内容接入说明.md) | 异兽、阶段和资源配置 |
-| [音频制作](docs/音频制作.md) | 音源、循环点、混音与验证 |
-| [代码架构](docs/代码架构.md) | 模块职责、数据来源与扩展边界 |
-| [测试审计](docs/Demo测试审计.md) | 最近实际验证及尚未完成的验收 |
-| [手动测试清单](docs/Demo手动测试清单.md) | 真实鼠标、键盘、音效和体验待测项目 |
-| [日志说明](docs/Demo日志说明.md) | 正常试玩日志、汇总和问题报告 |
-| [项目维护](docs/项目维护.md) | 目录用途、清理与备份 |
-| [历史资料](docs/archive/README.md) | 旧审计、旧清单、早期讨论 |
+| 金乌插招、连招计时和伤害结算 | [Rust 战斗模型](rust/src/duel.rs) · [玩法设计](docs/玩法设计.md) |
+| 给异兽换一副牌 | [内容配置](content/opening.json) · [接入说明](docs/内容接入说明.md) |
+| 助手怎样比较出牌顺序 | [对局推演](rust/src/duel/forecast.rs) · [C# 窗口](tools/Shanhai.Advisor) |
+| 竹笛战斗曲怎样循环 | [音频制作](docs/音频制作.md) · [Wwise 事件](rust/src/feedback_audio.rs) |
+| 构建、验证与发布 | [架构](docs/代码架构.md) · [项目维护](docs/项目维护.md) · [测试记录](docs/Demo测试审计.md) · [手动清单](docs/Demo手动测试清单.md) |
 
-## 开发与验证
+碰到一次意外的翻盘或不合理的结算，欢迎在 [Issues](https://github.com/cuianyu210/shanhai-project/issues) 留下金乌的预告、出牌顺序和实际结果。[本地日志](docs/Demo日志说明.md)可以帮助复现。
 
-玩法在rust/src，Godot场景和资源在scenes、images、audio、themes、shaders。tests中的GDScript仅用于验证。SVG、PNG、音频、.import和.uid资源描述应随源码保存；参考包不是构建或运行依赖。
+喜欢这种把招式藏在出牌顺序里的设计，欢迎给项目点一颗 **Star**。
 
-```powershell
-./tools/verify_demo.ps1
-./tools/verify_demo.ps1 -Render
-```
-
-验证脚本检查Rust、Godot场景与正式构建；-Render额外生成布局截图，结束时恢复不带test-harness的正式DLL。日志和截图写入output，Git不保存这些生成文件。自动场景检查不代表真人操作或主观体验已经验收。
+[GPL-3.0](LICENSE) · [音频素材与来源](docs/音频制作.md) · [历史记录](docs/archive/README.md)
