@@ -105,6 +105,7 @@ Remove-Item Env:SHANHAI_LEGACY_VALIDATION -ErrorAction SilentlyContinue
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/art_resources.gd','--quit-after','300') 'art-resources.log' 'ART_RESOURCES_PASS'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/actor_animation.gd','--quit-after','300') 'actor-animation.log' 'ACTOR_ANIMATION_PASS'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/creature_playback.gd','--quit-after','3600') 'creature-playback.log' 'CREATURE_PLAYBACK_PASS'
+Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/duel_audit.gd','--quit-after','600') 'duel-audit.log' 'DUEL_AUDIT_PASS'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/opening_duel.gd','--quit-after','1200') 'opening-duel.log' 'OPENING_DUEL_PASS'
 if ($Render) {
     $env:SHANHAI_DUEL_CAPTURE='1'

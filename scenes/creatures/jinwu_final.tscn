@@ -1,6 +1,7 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Texture2D" path="res://images/creatures/duel/jinwu_final/idle.png" id="idle"]
+[ext_resource type="Texture2D" path="res://images/creatures/shadows/jinwu_contact.svg" id="foot_shadow"]
 [ext_resource type="Texture2D" path="res://images/creatures/duel/jinwu_final/pounce.png" id="pounce"]
 [ext_resource type="Texture2D" path="res://images/creatures/duel/jinwu_final/cry.png" id="cry"]
 [ext_resource type="Texture2D" path="res://images/creatures/duel/jinwu_final/borrow.png" id="borrow"]
@@ -235,8 +236,13 @@ _data = {
 
 [node name="jinwu_final" type="Node2D"]
 
+[node name="JinwuContactShadow" type="Sprite2D" parent="."]
+position = Vector2(-69, 1)
+texture = ExtResource("foot_shadow")
+centered = true
+
 [node name="Sprite" type="Sprite2D" parent="."]
-position = Vector2(0, -244.68750)
+position = Vector2(0, -229.92242)
 scale = Vector2(1.05469, 1.05469)
 texture = ExtResource("idle")
 hframes = 11

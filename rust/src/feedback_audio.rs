@@ -36,7 +36,40 @@ const KEYS: [&str; 13] = [
     "evolution",
     "combo",
 ];
-const VOLUME_DB: [f32; 4] = [-4., -8., -14., -60.];
+pub const DEFAULT_VOLUME: u8 = 60;
+
+#[derive(Clone, Copy)]
+pub enum VolumeChannel {
+    Music,
+    Effects,
+}
+
+impl VolumeChannel {
+    fn apply(self, percent: u8) {
+        let buses: &[&str] = match self {
+            Self::Music => &["Music"],
+            Self::Effects => &["UI", "SFX"],
+        };
+        // Keep the old 60% mix at -8 dB. Zero mutes the bus, not the player.
+        let gain = -8. + 20. * (f32::from(percent.max(1)) / f32::from(DEFAULT_VOLUME)).log10();
+        let mut server = AudioServer::singleton();
+        for &name in buses {
+            let index = server.get_bus_index(name);
+            server.set_bus_volume_db(index, gain);
+            server.set_bus_mute(index, percent == 0);
+        }
+    }
+}
+
+const BATTLE_MUSIC: &str = "res://audio/music/tanggu_wind.ogg";
+
+const MUSIC_FADE_SECONDS: f32 = 0.35;
+
+enum MusicState {
+    Playing,
+    Fading { remaining: f32, initial: f32 },
+    Released,
+}
 
 pub struct FeedbackAudio {
     players: Vec<Gd<AudioStreamPlayer>>,
@@ -47,9 +80,8 @@ pub struct FeedbackAudio {
     music: Gd<AudioStreamPlayer>,
     duck_remaining: f32,
     music_gain: f32,
-    music_fade: Option<(f32, f32)>,
-    pub muted: bool,
-    volume_step: usize,
+    music_state: MusicState,
+    effects_muted: bool,
 }
 impl FeedbackAudio {
     pub fn new(parent: &mut Gd<Node>) -> Self {
@@ -60,10 +92,9 @@ impl FeedbackAudio {
                 let i = server.get_bus_count() - 1;
                 server.set_bus_name(i, name);
             }
-            let i = server.get_bus_index(name);
-            server.set_bus_volume_db(i, VOLUME_DB[1]);
-            server.set_bus_mute(i, false);
         }
+        VolumeChannel::Music.apply(DEFAULT_VOLUME);
+        VolumeChannel::Effects.apply(DEFAULT_VOLUME);
         if server.get_bus_effect_count(0) == 0 {
             let mut limiter = AudioEffectHardLimiter::new_gd();
             limiter.set_ceiling_db(-1.);
@@ -71,8 +102,37 @@ impl FeedbackAudio {
             limiter.set_release(0.08);
             server.add_bus_effect(0, &limiter);
         }
-        let streams = KEYS
-            .iter()
+        let streams = Self::load_sounds();
+        let players = (0..12)
+            .map(|i| {
+                let mut p = AudioStreamPlayer::new_alloc();
+                p.set_name(&format!("FeedbackVoice{i}"));
+                parent.add_child(&p);
+                p
+            })
+            .collect();
+        let mut music = AudioStreamPlayer::new_alloc();
+        music.set_name("BattleMusic");
+        music.set_bus("Music");
+        music.set_stream(&load::<AudioStreamOggVorbis>(BATTLE_MUSIC));
+        music.set_volume_db(-5.);
+        parent.add_child(&music);
+        music.play();
+        Self {
+            players,
+            streams,
+            variants: [0; 13],
+            next_ui: 0,
+            next_sfx: 3,
+            music,
+            duck_remaining: 0.,
+            music_gain: -5.,
+            music_state: MusicState::Playing,
+            effects_muted: false,
+        }
+    }
+    fn load_sounds() -> Vec<Vec<Gd<AudioStream>>> {
+        KEYS.iter()
             .enumerate()
             .map(|(i, key)| {
                 let count = if matches!(i, 3 | 5 | 8 | 9) { 3 } else { 1 };
@@ -87,40 +147,10 @@ impl FeedbackAudio {
                     })
                     .collect()
             })
-            .collect();
-        let players = (0..12)
-            .map(|i| {
-                let mut p = AudioStreamPlayer::new_alloc();
-                p.set_name(&format!("FeedbackVoice{i}"));
-                parent.add_child(&p);
-                p
-            })
-            .collect();
-        let mut music = AudioStreamPlayer::new_alloc();
-        music.set_name("BattleMusic");
-        music.set_bus("Music");
-        let mut track = load::<AudioStreamOggVorbis>("res://audio/music/tanggu_battle.ogg");
-        track.set_loop(true);
-        music.set_stream(&track);
-        music.set_volume_db(-5.);
-        parent.add_child(&music);
-        music.play();
-        Self {
-            players,
-            streams,
-            variants: [0; 13],
-            next_ui: 0,
-            next_sfx: 3,
-            music,
-            duck_remaining: 0.,
-            music_gain: -5.,
-            music_fade: None,
-            muted: false,
-            volume_step: 1,
-        }
+            .collect()
     }
     pub fn play(&mut self, sound: Sound) {
-        if self.muted {
+        if self.effects_muted || self.streams.is_empty() {
             return;
         }
         let index = sound as usize;
@@ -146,18 +176,30 @@ impl FeedbackAudio {
             self.duck_remaining = self.duck_remaining.max(0.5);
         }
     }
-    pub fn update(&mut self, dt: f32) {
-        self.duck_remaining = (self.duck_remaining - dt).max(0.);
-        if let Some((fade, duration)) = self.music_fade {
-            let remaining = (fade - dt).max(0.);
-            self.music_fade = Some((remaining, duration));
-            self.music
-                .set_volume_db(-5. - 55. * (1. - remaining / duration));
-            if remaining == 0. {
-                self.music.stop();
+    pub fn update(&mut self, dt: f32, battle_finished: bool) {
+        match &mut self.music_state {
+            MusicState::Released => return,
+            MusicState::Playing if battle_finished => {
+                // Start at the actual ducked level, independent of the visual outro.
+                self.music_state = MusicState::Fading {
+                    remaining: MUSIC_FADE_SECONDS,
+                    initial: self.music.get_volume_linear(),
+                };
+                return;
             }
-            return;
+            MusicState::Fading { remaining, initial } => {
+                *remaining -= dt;
+                if *remaining <= 0. {
+                    self.release_music();
+                } else {
+                    let gain = *initial * (*remaining / MUSIC_FADE_SECONDS).powi(2);
+                    self.music.set_volume_linear(gain);
+                }
+                return;
+            }
+            MusicState::Playing => {}
         }
+        self.duck_remaining = (self.duck_remaining - dt).max(0.);
         let target = if self.duck_remaining > 0. { -9. } else { -5. };
         let speed = if self.duck_remaining > 0. { 35. } else { 8. };
         self.music_gain += (target - self.music_gain).clamp(-speed * dt, speed * dt);
@@ -172,41 +214,44 @@ impl FeedbackAudio {
     }
     pub fn reset(&mut self) {
         self.stop();
-        self.music_fade = None;
+        if self.streams.is_empty() {
+            self.streams = Self::load_sounds();
+        }
+        self.music_state = MusicState::Playing;
         self.duck_remaining = 0.;
         self.music_gain = -5.;
         self.music.set_volume_db(-5.);
+        // Tutorial handoff keeps the cursor; a fresh encounter reloads the Ogg.
         if self.music.get_stream().is_none() {
-            let mut track = load::<AudioStreamOggVorbis>("res://audio/music/tanggu_battle.ogg");
-            track.set_loop(true);
-            self.music.set_stream(&track);
+            self.music
+                .set_stream(&load::<AudioStreamOggVorbis>(BATTLE_MUSIC));
         }
         if !self.music.is_playing() {
             self.music.play();
         }
     }
-    pub fn fade_music(&mut self, duration: f32) {
-        self.music_fade = Some((duration, duration));
-    }
-    pub fn finish(&mut self) {
-        self.stop();
+    fn release_music(&mut self) {
+        if matches!(self.music_state, MusicState::Released) {
+            return;
+        }
+        self.music.set_volume_linear(0.);
         self.music.stop();
         self.music.set_stream(Gd::<AudioStream>::null_arg());
+        self.music_state = MusicState::Released;
     }
-    pub fn volume_percent(&self) -> i32 {
-        [100, 60, 30, 0][self.volume_step]
+    pub fn finish(&mut self) {
+        self.release_music();
+        self.stop();
+        self.streams.clear();
     }
-    pub fn toggle(&mut self) {
-        self.volume_step = (self.volume_step + 1) % 4;
-        self.muted = self.volume_step == 3;
-        let mut server = AudioServer::singleton();
-        for name in ["UI", "SFX", "Music"] {
-            let index = server.get_bus_index(name);
-            server.set_bus_volume_db(index, VOLUME_DB[self.volume_step]);
-            server.set_bus_mute(index, self.muted);
-        }
-        if self.muted {
-            self.stop();
+    pub fn set_volume(&mut self, channel: VolumeChannel, percent: u8) {
+        channel.apply(percent);
+        if matches!(channel, VolumeChannel::Effects) {
+            self.effects_muted = percent == 0;
+            if self.effects_muted {
+                self.stop();
+                self.duck_remaining = 0.;
+            }
         }
     }
 }

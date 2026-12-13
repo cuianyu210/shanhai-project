@@ -29,8 +29,18 @@ func verify():
                 assert(sprite.frame==index,"Frame track mismatch: "+creature+"/"+clip)
                 assert(sprite.texture.resource_path==spec.path)
                 assert(sprite.hframes==spec.columns)
-                var foot=sprite.position+Vector2(0,(spec.size/2.0-24)*sprite.scale.y)
+                var foot=sprite.position+Vector2(0,(spec.foot_anchor[1]-spec.size/2.0)*sprite.scale.y)
                 assert(absf(foot.y)<0.01,"Foot anchor moved in "+creature+"/"+clip)
+                if creature=="jinwu_final" and clip=="idle" and index==0:
+                    var bitmap=sprite.texture.get_image()
+                    var row=roundi(spec.size/2.0-sprite.position.y/sprite.scale.y)
+                    # Sample three separate load-bearing toe spans, excluding the tail.
+                    for span in [Vector2i(76,141),Vector2i(165,224),Vector2i(239,295)]:
+                        var contact=0
+                        for x in range(span.x,span.y):
+                            if bitmap.get_pixel(x,row).a>0.5:
+                                contact+=1
+                        assert(contact>=20,"Jinwu foot %s has only %d pixels at ground level" % [span,contact])
                 frames+=1
         actor.free()
     var catalog=JSON.parse_string(FileAccess.get_file_as_string("res://content/opening.json"))

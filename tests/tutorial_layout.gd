@@ -33,7 +33,7 @@ func check_layout():
         var panel=overlay.get_node("SettingsPanel")
         assert(root.get_visible_rect().encloses(panel.get_global_rect()))
         var previous: Rect2
-        for name in ["Title","SoundToggle","Resume"]:
+        for name in ["Title","MusicRow","EffectsRow","Resume"]:
             var bounds=panel.find_child(name,true,false).get_global_rect()
             assert(panel.get_global_rect().encloses(bounds),"Setting outside panel")
             assert(not previous.intersects(bounds),"Settings controls overlap")
@@ -142,15 +142,33 @@ func verify():
     await escape(true,true)
     await escape(false)
     assert(ui_state().settings_open)
-    main.on_audio_toggle()
-    main.on_audio_toggle()
-    assert(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")),"Mute must include music")
+    var panel=stage.get_parent().get_node("SettingsOverlay/SettingsPanel")
+    var bgm=panel.find_child("MusicVolume",true,false)
+    var effects=panel.find_child("EffectsVolume",true,false)
+    assert(bgm is HSlider and effects is HSlider,"Separate volume sliders required")
+    var mb=AudioServer.get_bus_index("Music")
+    var sb=AudioServer.get_bus_index("SFX")
+    var ui=AudioServer.get_bus_index("UI")
+    assert(bgm.value==60 and effects.value==60)
+    var music_db=AudioServer.get_bus_volume_db(mb)
+    effects.value=23
+    assert(AudioServer.get_bus_volume_db(sb)<music_db)
+    assert(AudioServer.get_bus_volume_db(sb)==AudioServer.get_bus_volume_db(ui))
+    assert(AudioServer.get_bus_volume_db(mb)==music_db)
+    assert(panel.find_child("EffectsPercent",true,false).text=="23%")
+    bgm.value=0
+    assert(AudioServer.is_bus_mute(mb) and not AudioServer.is_bus_mute(sb))
     assert(music.playing,"Muted music must retain playback")
     var muted_cursor=music.get_playback_position()
     await create_timer(0.15).timeout
     assert(music.get_playback_position()>muted_cursor,"Mute must preserve advancing playback")
-    main.on_audio_toggle()
-    assert(not AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")))
+    bgm.value=87
+    effects.value=0
+    assert(AudioServer.is_bus_mute(sb) and AudioServer.is_bus_mute(ui))
+    assert(not AudioServer.is_bus_mute(mb) and AudioServer.get_bus_volume_db(mb)>music_db)
+    assert(panel.find_child("MusicPercent",true,false).text=="87%")
+    effects.value=100
+    assert(not AudioServer.is_bus_mute(sb) and not AudioServer.is_bus_mute(ui))
     assert(main.test_snapshot()==before,"Settings mutate combat")
     check_layout()
     await capture("settings")

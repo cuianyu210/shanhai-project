@@ -1,13 +1,37 @@
 {
-  "music_model": "ACE-Step/acestep-v15-xl-sft",
-  "caption": "Instrumental Chinese mythological boss battle in Tanggu beneath the Fusang sun tree. Tense D minor pentatonic dizi and erhu motifs, guzheng and pipa ostinatos, deep Chinese war drums, urgent orchestral strings, low brass. Powerful cinematic game combat, restrained distorted guitar accents at climax, clear melodic identity, steady 120 BPM 4/4 groove, evolving intensity then return to opening motif, continuous battle underscore.",
-  "selection": {
-    "seed": 2026121203,
-    "score": 0.18686403177493316,
-    "tempo": 120.01009357454119,
-    "start_seconds": 4.04,
-    "duration": 111.992,
-    "blend_seconds": 1.984
+  "music_model": "Mountain duel with sustained synth pad, dizi, bowed solo, sampled kit and gong, and synthesized Jinwu, bass, wind and impact",
+  "score_script": "tools/tanggu_duel.py",
+  "arrangement": {
+    "arrangement": "wind",
+    "bpm": 125,
+    "marker_seconds": {
+      "Aftershock": 0,
+      "Standoff": 11.52,
+      "Jinwu": 26.88,
+      "Breath": 49.92,
+      "Clash": 65.28,
+      "Zheng": 88.32,
+      "Return": 103.68,
+      "Loop": 119.04
+    },
+    "loop_start_sample": 552960,
+    "loop_end_sample": 5713920,
+    "sample_rate": 48000,
+    "section_rms_dbfs": {
+      "Aftershock": -21.34,
+      "Standoff": -19.91,
+      "Jinwu": -18.24,
+      "Breath": -21.89,
+      "Clash": -17.25,
+      "Zheng": -20.77,
+      "Return": -22.02
+    },
+    "true_peak_dbtp": -2.75158429145813,
+    "integrated_lufs": -17.770098346819903,
+    "boundary_jump": 0.0015960652381181717,
+    "wrap_reference_rms_error": 0.0025053932772621332,
+    "pcm_wrap_max_delta": 9.424425312376528e-08,
+    "runtime_music_sha256": "86aa9a0ca80d6f9cc753382f61444eefd05c2553a70031c1550ae8b964f92186"
   },
   "sfx_model": "OpenSound/EzAudio s3_xl",
   "sfx_sources": [
@@ -138,12 +162,14 @@
       "asset": "ultimate"
     }
   ],
-  "runtime_music_sha256": "b4dfe2da69b7beab45b50d840334cad7d0d272805aea96b4bac47aecb7b321d5",
+  "runtime_music_sha256": "86aa9a0ca80d6f9cc753382f61444eefd05c2553a70031c1550ae8b964f92186",
   "validation": {
-    "music_seconds": 111.992,
+    "music_seconds": 119.04,
+    "loop_start_seconds": 11.52,
+    "loop_seconds": 107.52,
     "sample_rate": 48000,
-    "boundary_jump": 0.00011518533574417233,
-    "within_track_99_9_percentile_jump": 0.17121224217489617,
+    "boundary_jump": 0.0015960652381181717,
+    "within_track_99_9_percentile_jump": 0.06955269616842419,
     "repeat_cycles": 5,
     "sfx": [
       {
@@ -273,5 +299,221 @@
         "sha256": "522935f6ab98374bc6d9c3bfa14c9b24d0a5dbc4adb04efc2dc3c366f63239a7"
       }
     ]
+  },
+  "mix_script": "tools/tanggu_stage.py",
+  "sample_libraries": {
+    "sgossner/VSCO-2-CE": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+    "sgossner/VCSL": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e"
+  },
+  "used_samples_sha256": {
+    "B3_f_1.wav": "8c16a56d6203ea19d3293ca92fd3f06f87cbf79d43ceca7c9b428801cdc0851d",
+    "B3_mf_1.wav": "df91841b4552f2367334ceafaf5a4d839bd5aa57721f0e360ccebd94d7b70c53",
+    "BDrumNew_hit_v3_rr1_Sum.wav": "a2d8829e8b2b59e8afb12fa396b01758827059339c2a84ad066d17b36c82d1ff",
+    "BDrumNew_hit_v3_rr2_Sum.wav": "036c6c5fcfbcca845d92dbcdcef075ee6e0ae01636374a2f7dd1a696a7ba33f8",
+    "BDrumNew_hit_v5_rr1_Sum.wav": "642aaf3375eaff1307973f7de3ccbf74d18e71fb3cf9412e021b08fc3bf1981c",
+    "BDrumNew_hit_v5_rr2_Sum.wav": "a83943f8125ae39469ef5dab1d0be2fe3145c6842c0621b27be5d86aa44b325d",
+    "BDrumNew_hit_v7_rr1_Sum.wav": "7024054e68261d2cca0ee58fdf9d6f23b54370792d04aa2c1ccf41acc090bd2b",
+    "BDrumNew_hit_v7_rr2_Sum.wav": "fa4374b9ffdc3b9a3c85331ce96c447cf13e46d956cce9cfd9ba02801f71276f",
+    "C#3_mf_1.wav": "2b03d7243bdced595cfaa6d87afc8e68eafd74a0ef7d1221271209f66a8ce0fc",
+    "C#4_mf_1.wav": "1a42d60aa511a50a5593bf9cc9c9754ba02a327091940eaeed9fc0ea19b1a0bc",
+    "D#3_f_1.wav": "2432788259f73fbfc5b1cb2d91938b6e52d88585fc29a1d9200ee65157c70a91",
+    "D#3_mf_1.wav": "9995e1e0c4279780ad4ec1cdc0b9ffede9cfd9239639f60de5906e002830c100",
+    "D#4_mf_1.wav": "aa65c890fc7ecbaba2a02cdd51a5a32ce695eff901280fdabbd9e6829996c68a",
+    "DiZi_Chinese_Flute_Sample.ogg": "fa315d87d4b7e9c15b81258e511e4cd9dff4831fb0f124886857dd03b8a67d01",
+    "F#3_f_1.wav": "c7007738a2202fce50d71b000ab56863ec7edc510429037d98c89772a694bf71",
+    "F#3_mf_1.wav": "bf57662192fdf0cdaccffdaf40dc0c0b1008e7d02ee5452a2584fcc91248bfa5",
+    "G#3_mf_1.wav": "e5606a3d944a54e5f4f0b8e69885262d893d67658f43ac9f03b2fcaf9ff9dd6f",
+    "gong_2_mp.wav": "8539b652ff19860549b705535ef7535e8255a675abf2f5a2429fc9eea59fb96e",
+    "gong_mf.wav": "7e520ad14acda55db7906984f7efc2430961419435d951f55c8cdd9cd7a71108",
+    "HiHat_HitC_v1_rr1_Mid.wav": "88447fa285b9592cfb7ff2b333977b032e667215f3db0f84d6ff0f4953e39980",
+    "HiHat_HitC_v1_rr2_Mid.wav": "6545c09b04b4cd8dbf004d24d7a8a560b7d6272deb598ae263b3e1a0fa9832b2",
+    "HiHat_HitC_v2_rr1_Mid.wav": "e1fb54c9a030800038abcebbed1c056fb74bdeec627315f3cd5fd893c6e6b031",
+    "HiHat_HitC_v2_rr2_Mid.wav": "72830eafed387f4b4b5904d4d6f1da23e13b48986fa1bc09d7c5771eafbb3a1a",
+    "HiHat_HitO_rr1_Mid.wav": "fa492ec14cc6924b43ad5fcf9e9a0f406d926998835bde2eb5847cd15ad25be7",
+    "HiHat_HitO_rr2_Mid.wav": "f71f21883f6fe5466d15610ef0e9241ba3851c821858a958f8a6a75bff774760",
+    "MOHorn_sus_A#1_v2_1.wav": "1a65415731a0be8a1a51ce31f7989180fde674173821acceaceef0f3511d5f35",
+    "MOHorn_sus_A2_v2_1.wav": "8fab29daee8570e8a272b373e7ad906bbe6b4845c1994897e45112e71233c708",
+    "MOHorn_sus_C3_v2_1.wav": "c0c0b157dcde094c4417b7c165d645897cde9ea6d74247bbab0c0e75355e78c3",
+    "MOHorn_sus_D2_v2_1.wav": "9155ef0c33c06ebe55daeaaaca7dec4090578af6cf3d6a028fbfa7b7f2ec876e",
+    "MOHorn_sus_F2_v2_1.wav": "2e487a49c834ff2d76aff1c9755875fc03013bf202b949a5c5fe354d0c2123c2",
+    "Snare3M_HitSN_v2_rr1_Mid.wav": "db5a241f5758dc5e3d2fb953e495226f2b43b6453eefe6889014c32d82a5d15e",
+    "Snare3M_HitSN_v2_rr2_Mid.wav": "b24ca98e34f47101cb599ea3f594b43bdf3b81e9a4fba65ab0b341061da4b775",
+    "Snare3M_HitSN_v3_rr1_Mid.wav": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726",
+    "Snare3M_HitSN_v3_rr2_Mid.wav": "585ecadb6b06992c1da047ce12a40ae0b1868dfdeaf17d596283c43bb27efc80",
+    "Snare3M_HitSN_v4_rr1_Mid.wav": "3ccef692a402781dc23830a2543964ad5bf6aadd3b6f4e5a63d6120e07cf2604",
+    "Snare3M_HitSN_v4_rr2_Mid.wav": "683d33271946e38ff9c1a5de86f385de852ffc9170fb38757307f75cd5534ece",
+    "Snare3M_HitSN_v5_rr1_Mid.wav": "1dcbe1fc020415838a307820cd2d334effe9583612e16a3625fa4ec67f5783e2",
+    "Snare3M_HitSN_v5_rr2_Mid.wav": "92246f90e1a2d11e24280207976d449d3a41c3b9cbdc4e502d94b6d7efb128ac",
+    "Snare3M_Xstick_v2_rr1_Mid.wav": "fad304d674fa84a73ec89235aa1b811c91edf155bed108315b68fbd69f652fce",
+    "Snare3M_Xstick_v2_rr2_Mid.wav": "7cd63e9b7851d3a075c68ebf7e48f047c4d6d12927338d4bb888a88172aa1475",
+    "susCymb1_hit_stick_f1.wav": "bc03d2057fed2e56f0aa5f34d3fa42d859ba06150f6b9433409d3fce43342fcb",
+    "susCymb1_hit_stick_mp1.wav": "17294cefa7f50367d1d9ae885a5f63a52eab372b90aeb7c3a8b400942cc95b9f",
+    "TomH_HitS_v2_rr1_Mid.wav": "ed22e076b649b9fd678454a6fc8852fb8e6a86d782d8b48e0107c1fb73104122",
+    "TomH_HitS_v2_rr2_Mid.wav": "6cb3888e0077a20ac2063064cbcaef08e6d0ba04d925e3938019897452fe14fb",
+    "TomH_HitS_v3_rr1_Mid.wav": "40bd5cf904ed20eb8e7bba6298e356b66cedd313b4f459c5a5884c054bf447a4",
+    "TomH_HitS_v3_rr2_Mid.wav": "d7ad9e7f9faff3593a78404d867c8c214cc806d325a4751e126af18af713b799",
+    "TomL_HitS_v2_rr1_Mid.wav": "662aebda82f294d754a1c026bba81304e78d6ef49aadac4fb5edb582bdbe061a",
+    "TomL_HitS_v2_rr2_Mid.wav": "0436df2d06e0520f35dccf835cf60c515f0ae34bd618f9c8d4c0a6a0ba5cb014",
+    "TomL_HitS_v3_rr1_Mid.wav": "bdc312f2f4c799cb43319a7aa0e664bf6194c6f8b14151051b375968df55eab4",
+    "TomL_HitS_v3_rr2_Mid.wav": "c3ff68525047c8571522798132c3d0d09f32e9567313f8cefc2d1580a21d40da",
+    "VlnEns_susVib_A3_v1.wav": "72817a53dfd2eb61eca94658c14e1cab6017629ca2f27bab8e394c6675bfaad7",
+    "VlnEns_susVib_A3_v2.wav": "3fc4a9e22037643fce11e755da72c61c664893f83e637c24a7b5c2d3824ab986",
+    "VlnEns_susVib_B4_v2.wav": "bdb85532f47e4ebd681f9617a415116e7e5aeb786dce2eeab5ab9b93c1b31644",
+    "VlnEns_susVib_C4_v2.wav": "5857387b40c412f756ef281c1171247664432a4e5078c98142d595d15cd92ef9",
+    "VlnEns_susVib_D3_v1.wav": "583e660bc5daa4e094aef5fc014fbb92751040be8741ed7a16847306a1fe0a99",
+    "VlnEns_susVib_E4_v2.wav": "030c09a631ebbc7304fc0b47bb5c346cd646e7451d9fdc531870f2534c60d9e9",
+    "VlnEns_susVib_F#3_v1.wav": "8dc13d197373f0d1fe1b0744de57796800bde372906d3667398c55d473a383ea",
+    "VlnEns_susVib_F#3_v2.wav": "d7bc6b4c259b9543de4fe66228ee107205b8f539c8d7c1de71f5781d45a14fc7",
+    "VlnEns_susVib_G4_v2.wav": "a1d6d5a0397541692e2f88a0cd9820eabe90407784ee631aa3bfa74772637a65"
+  },
+  "arrangements": {
+    "battle": {
+      "arrangement": "battle",
+      "loop_start_sample": 552960,
+      "loop_end_sample": 4700160,
+      "sample_rate": 48000,
+      "marker_seconds": {
+        "Intro": 0.0,
+        "A_Theme_1": 11.52,
+        "B_Pursuit_1": 25.92,
+        "C_Bridge_1": 40.32,
+        "D_Climax_1": 54.72,
+        "E_Answer_1": 69.12,
+        "F_Turnaround_1": 83.52,
+        "G_OpeningEcho_1": 86.4
+      },
+      "section_rms_dbfs": {
+        "Intro": -22.49,
+        "A_Theme_1": -17.71,
+        "B_Pursuit_1": -16.97,
+        "C_Bridge_1": -20.19,
+        "D_Climax_1": -16.09,
+        "E_Answer_1": -19.42,
+        "F_Turnaround_1": -19.26,
+        "G_OpeningEcho_1": -21.26
+      },
+      "boundary_jump": 0.0020913509652018547,
+      "reference_rms_error": 0.008624391630291939,
+      "runtime_music_sha256": "1f1cd8f0e3f86371886d6ce4867ce9c7567a7cb1e7a4d653c7baf327e144aa24",
+      "wet_relative_db": {
+        "delay": -24.5,
+        "hall": -14.0
+      },
+      "sample_count": 78,
+      "preroll_samples": 320,
+      "validation": {
+        "music_seconds": 97.92,
+        "loop_start_seconds": 11.52,
+        "loop_seconds": 86.4,
+        "sample_rate": 48000,
+        "boundary_jump": 0.0020913509652018547,
+        "within_track_99_9_percentile_jump": 0.10299192027747642,
+        "repeat_cycles": 5
+      }
+    },
+    "wind": {
+      "arrangement": "wind",
+      "bpm": 125,
+      "marker_seconds": {
+        "Aftershock": 0,
+        "Standoff": 11.52,
+        "Jinwu": 26.88,
+        "Breath": 49.92,
+        "Clash": 65.28,
+        "Zheng": 88.32,
+        "Return": 103.68,
+        "Loop": 119.04
+      },
+      "loop_start_sample": 552960,
+      "loop_end_sample": 5713920,
+      "sample_rate": 48000,
+      "section_rms_dbfs": {
+        "Aftershock": -21.34,
+        "Standoff": -19.91,
+        "Jinwu": -18.24,
+        "Breath": -21.89,
+        "Clash": -17.25,
+        "Zheng": -20.77,
+        "Return": -22.02
+      },
+      "true_peak_dbtp": -2.75158429145813,
+      "integrated_lufs": -17.770098346819903,
+      "boundary_jump": 0.0015960652381181717,
+      "wrap_reference_rms_error": 0.0025053932772621332,
+      "pcm_wrap_max_delta": 9.424425312376528e-08,
+      "runtime_music_sha256": "86aa9a0ca80d6f9cc753382f61444eefd05c2553a70031c1550ae8b964f92186",
+      "validation": {
+        "music_seconds": 119.04,
+        "loop_start_seconds": 11.52,
+        "loop_seconds": 107.52,
+        "sample_rate": 48000,
+        "boundary_jump": 0.0015960652381181717,
+        "within_track_99_9_percentile_jump": 0.06955269616842419,
+        "repeat_cycles": 5
+      }
+    },
+    "ember": {
+      "arrangement": "ember",
+      "loop_start_sample": 552960,
+      "loop_end_sample": 4700160,
+      "sample_rate": 48000,
+      "marker_seconds": {
+        "Intro": 0.0,
+        "A_Theme_1": 11.52,
+        "B_Pursuit_1": 25.92,
+        "C_Bridge_1": 40.32,
+        "D_Climax_1": 54.72,
+        "E_Answer_1": 69.12,
+        "F_Turnaround_1": 83.52,
+        "G_OpeningEcho_1": 86.4
+      },
+      "section_rms_dbfs": {
+        "Intro": -21.56,
+        "A_Theme_1": -18.29,
+        "B_Pursuit_1": -17.13,
+        "C_Bridge_1": -20.12,
+        "D_Climax_1": -15.96,
+        "E_Answer_1": -19.18,
+        "F_Turnaround_1": -19.16,
+        "G_OpeningEcho_1": -20.53
+      },
+      "boundary_jump": 0.0014891484752297401,
+      "reference_rms_error": 0.00817701406776905,
+      "runtime_music_sha256": "6776961203cf585efc835e8ea174b077eefe35f76ec0bb2cc7e7db2270db7ea8",
+      "wet_relative_db": {
+        "delay": -24.98,
+        "hall": -14.17
+      },
+      "sample_count": 87,
+      "preroll_samples": 320,
+      "validation": {
+        "music_seconds": 97.92,
+        "loop_start_seconds": 11.52,
+        "loop_seconds": 86.4,
+        "sample_rate": 48000,
+        "boundary_jump": 0.0014891484752297401,
+        "within_track_99_9_percentile_jump": 0.10330978631228245,
+        "repeat_cycles": 5
+      }
+    }
+  },
+  "runtime_music": "res://audio/music/tanggu_wind.ogg",
+  "dizi_source": {
+    "file": "DiZi_Chinese_Flute_Sample.ogg",
+    "artist": "Gorgoroth6669",
+    "license": "CC0 1.0",
+    "url": "https://commons.wikimedia.org/wiki/File:DiZi_Chinese_Flute_Sample.ogg",
+    "use": "Three CC0 dizi cuts. Continuous playback for low notes including the opening D, phase-aligned returns only for sustains longer than the longest take. Discrete delay only on phrase ends."
+  },
+  "score_helpers": [
+    "tools/score_tanggu.py",
+    "tools/tanggu_mix.py"
+  ],
+  "midi": "art/audio/Tanggu.mid",
+  "authoring_versions": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "soundfile": "0.13.1",
+    "pyloudnorm": "0.2.0"
   }
 }

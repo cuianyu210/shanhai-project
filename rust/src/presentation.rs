@@ -5,7 +5,7 @@ use crate::choice_ui::ChoiceUi;
 use crate::combat::*;
 use crate::diagnostics::DiagnosticLog;
 use crate::energy_ui::EnergyUi;
-use crate::feedback_audio::{FeedbackAudio, Sound};
+use crate::feedback_audio::{FeedbackAudio, Sound, VolumeChannel};
 use crate::guidance_ui::{Gesture, GuidanceUi, SettingsUi};
 use crate::hand_ui::{HandLayout, HandUi, Press};
 use crate::move_list_ui::MoveListUi;
@@ -99,7 +99,6 @@ impl BattleView {
     }
     fn start_ending(&mut self, result: BattleResult) {
         self.audio.stop();
-        self.audio.fade_music(1.2);
         self.intent.hide();
         self.piles.close();
         self.finishing = Some((result, 0.0));
@@ -660,6 +659,7 @@ impl BattleView {
         if let Err(err) = battle.submit_card(id, target) {
             self.reject_card(id, err == CombatError::InsufficientSpirit);
         } else {
+            self.refresh_end_turn(battle);
             self.audio.play(Sound::Submit);
         }
         self.cancel_reason("submission_complete");
@@ -1258,6 +1258,7 @@ impl BattleView {
                 DuelEvent::Turn(_) => {}
                 DuelEvent::Closing(phase) => {
                     self.closing_phase = Some(phase);
+                    self.pinned = None;
                     self.cancel();
                     self.piles.close();
                     self.move_list.close();
@@ -1320,14 +1321,7 @@ impl BattleView {
                                 .sheet(ALLY + Vector2::new(0., -70.), "wave", 2., 0.);
                         }
                         ClosingPhase::Fallen => self.ally.play("defeat"),
-                        ClosingPhase::Collapse => {
-                            let duration = b
-                                .snapshot()
-                                .closing
-                                .as_ref()
-                                .map_or(1.4, |closing| if closing.victory { 2.0 } else { 1.4 });
-                            self.audio.fade_music(duration);
-                        }
+                        ClosingPhase::Collapse => {}
                         ClosingPhase::Black => {
                             self.audio.finish();
                             self.effects.reset();
@@ -1341,7 +1335,6 @@ impl BattleView {
         }
     }
     pub fn update(&mut self, battle: &mut DemoCombat, dt: f32) {
-        self.audio.update(dt);
         self.elapsed += dt;
         self.energy.tick(dt);
         self.rejected = self
@@ -1357,6 +1350,8 @@ impl BattleView {
         let room = self.stage.get_parent().unwrap().cast::<Control>();
         self.settings.layout(Vector2::ZERO, room.get_size());
         let s = battle.snapshot();
+        self.audio
+            .update(dt, s.tutorial.is_none() && s.phase == CombatPhase::Finished);
         self.move_list.configure(battle);
         self.move_list.update(room.get_size(), &s);
         if battle.is_runtime() {
@@ -1530,9 +1525,6 @@ impl BattleView {
         self.piles.update(battle, &s);
         self.sync_cards(battle, &s, dt);
         self.update_guidance(&s, battle, dt);
-        if self.closing_phase.is_some() {
-            self.end_turn.set_disabled(true);
-        }
         self.effects
             .update_lighting(s.boss.phase, dt, self.elapsed, self.finishing.is_some());
         self.hand.advance_flights(dt);
@@ -1651,11 +1643,10 @@ impl BattleView {
         self.move_list.update(room.get_size(), &battle.snapshot());
         self.trace("input.move_list", json!({"open":self.move_list.is_open()}));
     }
-    pub fn toggle_audio(&mut self) {
-        self.audio.toggle();
-        self.settings
-            .audio
-            .set_text(&format!("音量：{}%", self.audio.volume_percent()));
+    pub fn set_volume(&mut self, channel: VolumeChannel, value: f64) {
+        let percent = value.round().clamp(0., 100.) as u8;
+        self.audio.set_volume(channel, percent);
+        self.settings.set_percent(channel, percent);
     }
     pub fn stop_feedback(&mut self) {
         self.audio.finish();
@@ -1706,8 +1697,16 @@ impl BattleView {
         self.ally.play("idle");
         self.boss.play("idle");
     }
+    fn status_blocked(&self) -> bool {
+        self.overlay_open()
+            || self.piles.is_open()
+            || self.choice.root.is_visible()
+            || self.closing_phase.is_some()
+            || self.finishing.is_some()
+            || self.tutorial_end_pose
+    }
     pub fn inspect_status_click(&mut self, event: &Gd<InputEvent>) {
-        if self.overlay_open() || self.piles.is_open() {
+        if self.status_blocked() {
             return;
         }
         if let Ok(b) = event.clone().try_cast::<InputEventMouseButton>()
@@ -1718,11 +1717,19 @@ impl BattleView {
             } else if b.get_button_index() == MouseButton::LEFT {
                 self.pinned = self
                     .ally_ui
-                    .hovered_index()
+                    .status_at(b.get_position())
                     .map(|i| (Target::Ally, i))
-                    .or_else(|| self.boss_ui.hovered_index().map(|i| (Target::Boss, i)));
+                    .or_else(|| {
+                        self.boss_ui
+                            .status_at(b.get_position())
+                            .map(|i| (Target::Boss, i))
+                    });
             }
         }
+    }
+    pub(crate) fn refresh_end_turn(&mut self, battle: &DemoCombat) {
+        let enabled = !self.piles.is_open() && !self.overlay_open() && battle.can_end_turn();
+        self.end_turn.set_disabled(!enabled);
     }
     fn update_guidance(&mut self, s: &DemoSnapshot, battle: &DemoCombat, dt: f32) {
         let to_stage = self
@@ -1770,35 +1777,27 @@ impl BattleView {
             self.overlay_open() || self.piles.is_open(),
             dt,
         );
-        let can_end = s.battle_result == BattleResult::InProgress
-            && !s.evolution_active
-            && s.phase != CombatPhase::Enemy
-            && !s.ultimate_active
-            && !self.piles.is_open()
-            && !s.choice_locked
-            && s.tutorial.is_none_or(|t| t.end_turn_step() && !t.playing)
-            && !self.overlay_open();
-        self.end_turn.set_disabled(!can_end);
+        self.refresh_end_turn(battle);
         self.end_turn
             .set_modulate(if s.tutorial.is_some_and(|t| t.end_turn_step()) {
                 Color::from_rgb(1.1 + (self.elapsed * 4.).sin().abs() * 0.25, 1.15, 0.8)
             } else {
                 Color::WHITE
             });
-        let detail = self.pinned.map(|(target, i)| {
+        if self.status_blocked() || s.evolution_active || s.phase == CombatPhase::Finished {
+            self.pinned = None;
+        }
+        let detail = self.pinned.and_then(|(target, i)| {
             if target == Target::Ally {
                 self.ally_ui.detail_for(i)
             } else {
                 self.boss_ui.detail_for(i)
             }
         });
-        let overlay_open = self.overlay_open();
-        self.inspector.set_visible(
-            detail.is_some()
-                && !self.piles.is_open()
-                && s.pending_choice.is_none()
-                && !overlay_open,
-        );
+        if detail.is_none() {
+            self.pinned = None;
+        }
+        self.inspector.set_visible(detail.is_some());
         if let Some(detail) = detail {
             self.inspector_text.set_text(&detail);
             let height = (self.inspector_text.get_line_count().max(1) as f32 * 27. + 26.).max(72.);

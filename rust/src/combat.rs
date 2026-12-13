@@ -695,7 +695,7 @@ impl DemoCombat {
         s.base_energy = b.stage().attributes.energy;
         s.hand_limit = b.stage().attributes.hand_limit;
         s.pending_choice = d.choice;
-        s.choice_locked = s.pending_choice.is_some();
+        s.choice_locked = b.choice_in_flight();
         s.ultimate_active = b.ultimate_active();
         s.tutorial = None;
         s.tutorial_finish_ms = 0;
@@ -1270,7 +1270,14 @@ impl DemoCombat {
         }
         result
     }
-    fn end_turn_inner(&mut self, turn_id: u32) -> Result<(), CombatError> {
+    /// Whether a request for this turn would be accepted, without queuing it.
+    pub fn can_end_turn(&self) -> bool {
+        match &self.duel {
+            Some(b) => b.can_end_turn(),
+            None => self.validate_end_turn(self.turn).is_ok(),
+        }
+    }
+    fn validate_end_turn(&self, turn_id: u32) -> Result<(), CombatError> {
         if self.choice_in_flight() || self.ultimate_active() || self.evolution_active() {
             return Err(CombatError::Busy);
         }
@@ -1292,6 +1299,10 @@ impl DemoCombat {
         if self.event_queue.contains(&QueuedEvent::EndTurn(turn_id)) {
             return Err(CombatError::InvalidTurn(turn_id));
         }
+        Ok(())
+    }
+    fn end_turn_inner(&mut self, turn_id: u32) -> Result<(), CombatError> {
+        self.validate_end_turn(turn_id)?;
         if let Some(t) = &mut self.tutorial
             && !t.is_complete()
         {

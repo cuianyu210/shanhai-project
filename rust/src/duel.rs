@@ -2,7 +2,7 @@
 use crate::battle_flow::*;
 use crate::{
     cards::{SeededRng, shuffle},
-    combat::{CardZonesSnapshot, CombatError, CombatantSnapshot, StatusSnapshot},
+    combat::{CardZonesSnapshot, CombatError, CombatantSnapshot, DamagePreview, StatusSnapshot},
     content::*,
 };
 use std::{
@@ -48,9 +48,15 @@ struct Active {
     segments: Vec<(f32, usize)>,
     segment: usize,
     modifier: Option<i32>,
-    enemy: bool,
+    enemy_preview: Option<DamagePreview>,
     animations: Vec<AnimationCue>,
     animation_cursor: usize,
+}
+
+impl Active {
+    fn is_enemy(&self) -> bool {
+        matches!(self.request, Request::Enemy | Request::EndTurn(_))
+    }
 }
 
 #[derive(Clone, Debug, serde::Serialize)]
@@ -350,30 +356,39 @@ impl DuelCombat {
             _ => false,
         })
     }
+    fn enemy_acting(&self) -> bool {
+        self.active.as_ref().is_some_and(Active::is_enemy)
+    }
     pub fn input_locked(&self) -> bool {
         self.result != crate::combat::BattleResult::InProgress
             || self.closing.is_some()
             || self.evolution_pending
             || self.evolution_remaining > 0.
-            || self.choice.is_some()
             || self.ultimate_active()
-            || self.active.as_ref().is_some_and(|a| a.enemy)
+            || self.enemy_acting()
+            || self.queue.iter().any(|r| matches!(r, Request::EndTurn(_)))
+            || self.choice_in_flight()
+    }
+    pub(crate) fn choice_in_flight(&self) -> bool {
+        let requires_choice = |e: &Effect| matches!(e, Effect::Scry { .. } | Effect::ExhaustChoice);
+        self.choice.is_some()
             || self.active.as_ref().is_some_and(|a| {
                 a.effects[a.cursor..]
                     .iter()
-                    .any(|cue| matches!(cue.effect, Effect::Scry { .. } | Effect::ExhaustChoice))
+                    .any(|cue| requires_choice(&cue.effect))
             })
-            || self.queue.iter().any(|r| matches!(r, Request::EndTurn(_)))
-            || self.reserved().iter().any(|id| {
-                self.card(*id).is_some_and(|c| {
-                    c.effects
-                        .iter()
-                        .any(|e| matches!(e, Effect::Scry { .. } | Effect::ExhaustChoice))
-                })
+            || self.queue.iter().any(|r| match r {
+                Request::Card(id) => self
+                    .card(*id)
+                    .is_some_and(|c| c.effects.iter().any(requires_choice)),
+                _ => false,
             })
     }
+    pub fn can_end_turn(&self) -> bool {
+        !self.input_locked()
+    }
     pub fn end_turn(&mut self, turn: u32) -> Result<(), CombatError> {
-        if self.input_locked() {
+        if !self.can_end_turn() {
             return Err(CombatError::Busy);
         }
         if turn != self.turn {
@@ -415,7 +430,7 @@ impl DuelCombat {
             }
             // Count submission time, excluding only forced playback. Inspecting
             // a pile, settings or F1 never pauses the model's combo clock.
-            if !self.active.as_ref().is_some_and(|a| a.enemy) && !self.ultimate_active() {
+            if !self.enemy_acting() && !self.ultimate_active() {
                 self.clock += f64::from(dt);
             }
             if self
@@ -433,12 +448,12 @@ impl DuelCombat {
                 continue;
             };
             action.age += dt;
-            self.acting_enemy = action.enemy;
+            self.acting_enemy = action.is_enemy();
             while action.animation_cursor < action.animations.len()
                 && action.animations[action.animation_cursor].at <= action.age + 0.000001
             {
                 self.events.push(DuelEvent::Animation {
-                    enemy: action.enemy,
+                    enemy: self.acting_enemy,
                     clip: action.animations[action.animation_cursor].clip.clone(),
                 });
                 action.animation_cursor += 1;
@@ -509,7 +524,7 @@ impl DuelCombat {
             segments: Vec::new(),
             segment: 0,
             modifier: None,
-            enemy: false,
+            enemy_preview: None,
             animations: Vec::new(),
             animation_cursor: 0,
         };
@@ -583,7 +598,8 @@ impl DuelCombat {
                 if matches!(request,Request::EndTurn(turn) if turn!=self.turn) {
                     return;
                 }
-                action.enemy = true;
+                // Freeze the whole move before the first segment spends any charges.
+                action.enemy_preview = Some(self.enemy_preview());
                 self.enemy.guard = 0;
                 if matches!(request, Request::EndTurn(_)) {
                     self.combo_stack.clear();
@@ -1086,7 +1102,7 @@ impl DuelCombat {
             CombatPhase::Finished
         } else if self.evolution_pending || self.evolution_remaining > 0. {
             CombatPhase::Evolving
-        } else if self.active.as_ref().is_some_and(|a| a.enemy) {
+        } else if self.enemy_acting() {
             CombatPhase::Enemy
         } else if self.choice.is_some() {
             CombatPhase::Selecting
@@ -1142,7 +1158,10 @@ impl DuelCombat {
         }
         hits
     }
-    pub fn enemy_preview(&self) -> crate::combat::DamagePreview {
+    pub fn enemy_preview(&self) -> DamagePreview {
+        if let Some(preview) = self.active.as_ref().and_then(|a| a.enemy_preview.as_ref()) {
+            return preview.clone();
+        }
         let mut copy = self.clone();
         copy.events.clear();
         copy.encounter.evolution = false;

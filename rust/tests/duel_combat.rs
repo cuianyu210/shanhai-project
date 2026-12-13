@@ -796,3 +796,98 @@ fn all_recipes_are_payable_from_real_five_card_hands_with_normal_energy() {
         }
     }
 }
+
+#[test]
+fn committed_intent_stays_visible_during_every_enemy_segment() {
+    let mut c = (*catalog()).clone();
+    c.encounters[0].evolution = false;
+    c.stages[0].attributes.health = 1000;
+    let c = Arc::new(c);
+    for action in &c.stage("jinwu.final").unwrap().actions {
+        let mut b = (0..5000)
+            .map(|seed| DuelCombat::new(c.clone(), "opening.duel", seed).unwrap())
+            .find(|b| {
+                b.snapshot().intent == *action
+                    && b.snapshot()
+                        .zones
+                        .hand
+                        .iter()
+                        .any(|id| b.card(*id).unwrap().id == "zheng.one.gather")
+            })
+            .unwrap();
+        submit_one(&mut b, "gather");
+        b.advance(0.61).unwrap();
+        let before = b.snapshot();
+        assert_eq!(before.ally.status.exposed, 1);
+        let forecast = b.enemy_preview();
+        b.end_turn(before.turn).unwrap();
+        for _ in 0..200 {
+            b.advance(0.025).unwrap();
+            if b.snapshot().turn != before.turn {
+                break;
+            }
+            assert_eq!(b.enemy_preview(), forecast, "{action}");
+        }
+        assert_eq!(b.snapshot().turn, before.turn + 1);
+        assert_eq!(
+            before.ally.health - b.snapshot().ally.health,
+            forecast.health_loss
+        );
+        let next = b.enemy_preview();
+        let hp = b.snapshot().ally.health;
+        b.end_turn(before.turn + 1).unwrap();
+        b.advance(5.).unwrap();
+        assert_eq!(hp - b.snapshot().ally.health, next.health_loss);
+    }
+}
+
+#[test]
+fn chase_keeps_borrowed_attack_bonus_on_display() {
+    let mut b = DuelCombat::new(catalog(), "opening.duel", 42).unwrap();
+    for turn in 1..=2 {
+        b.end_turn(turn).unwrap();
+        b.advance(5.).unwrap();
+    }
+    assert_eq!(b.snapshot().intent, "jinwu.combo_chase");
+    assert_eq!(b.enemy_preview().hits, [7, 12]);
+    b.end_turn(3).unwrap();
+    b.advance(0.05).unwrap();
+    assert_eq!(b.enemy_preview().hits, [7, 12]);
+    b.advance(0.2).unwrap();
+    assert_eq!(b.snapshot().ally.health, 36);
+    assert_eq!(b.enemy_preview().hits, [7, 12]);
+}
+
+#[test]
+fn counter_response_keeps_weak_exposed_and_shield_preview() {
+    let mut c = (*catalog()).clone();
+    c.encounters[0].finale = false;
+    c.stages[2].actions = vec!["jinwu.flurry".into()];
+    let c = Arc::new(c);
+    let cards = ["stone_cry", "gather", "tail_guard"];
+    let mut b = (0..5000)
+        .map(|seed| DuelCombat::new(c.clone(), "opening.duel", seed).unwrap())
+        .find(|b| {
+            let hand = b.snapshot().zones.hand;
+            cards.iter().all(|key| {
+                hand.iter()
+                    .any(|id| b.card(*id).unwrap().id == format!("zheng.one.{key}"))
+            })
+        })
+        .unwrap();
+    for key in cards {
+        submit_one(&mut b, key);
+    }
+    b.advance(1.75).unwrap();
+    let preview = b.enemy_preview();
+    assert_eq!(preview.hits, [4, 1, 1]);
+    assert_eq!((preview.blocked, preview.health_loss), (6, 0));
+    b.advance(0.9).unwrap();
+    assert_eq!(b.snapshot().ally.guard, 0);
+    assert!(!b.can_end_turn());
+    assert_eq!(b.enemy_preview(), preview);
+    b.advance(0.4).unwrap();
+    assert!(b.can_end_turn());
+    assert_eq!(b.enemy_preview().hits, [1, 1, 1]);
+    assert_eq!(b.snapshot().turn, 1);
+}

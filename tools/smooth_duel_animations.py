@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "images/creatures/duel"
 FPS = 30
 SUBSTEPS = 16
+JINWU_GROUND_ROW = 474
 
 
 def read_frames(root, spec):
@@ -56,39 +57,84 @@ def pose_timeline(creature, clip, spec, source, idle):
 IDLE_SECONDS = {"zheng_young": 3.2, "zheng_duel": 3.6, "jinwu_final": 4.0, "zheng_cub": 3.0}
 
 
+def neutral_pose(source, creature, clips):
+    # The last rest key is upright and alert, with both wings against the body.
+    # Use it at both ends of actions too, so no raised-wing frame flashes at rest.
+    if creature == "jinwu_final":
+        pose = np.asarray(read_frames(source, clips["rest"])[-1])
+        y, x = np.indices(pose.shape[:2])
+        # Set down the front and rear claws without moving the torso or tail.
+        blend = np.clip((y - 429) / 31, 0, 1)
+        blend = blend * blend * (3 - 2 * blend)
+        outer_feet = (x < 153) | ((x >= 230) & (x < 301))
+        sample_y = np.rint(y - 4 * outer_feet * blend).astype(int)
+        return Image.fromarray(pose[sample_y, x])
+    return read_frames(source, clips["idle"])[0]
+
+
 def breathing_idle(creature, pose):
-    """Warp the upper body in source pixels; leave the planted feet untouched."""
+    """Chest leads, neck follows, then weight settles through the flank and tips."""
     count = round(IDLE_SECONDS[creature] * FPS)
+    assert pose.size == (512, 512)
     y, x = np.indices((pose.height, pose.width), dtype=np.float32)
 
     def smooth(t):
         t = np.clip(t, 0, 1)
         return t * t * (3 - 2 * t)
 
-    # Masks are defined in the 512px source cells, not viewport coordinates.
-    assert pose.size == (512, 512)
-    planted = smooth((454 - y) / 115)
+    def oval(cx, cy, rx, ry):
+        return np.exp(-((x - cx) / rx)**2 - ((y - cy) / ry)**2)
+
+    # Each field is a local displacement in the neutral painting, never an
+    # accumulated transform. Keep knees quiet and pin the entire contact strip.
+    planted = smooth((454 - y) / 93)
     if creature == "jinwu_final":
-        chest = np.exp(-((x - 197) / 108)**2 - ((y - 308) / 95)**2)
-        tips = smooth((x - 280) / 170) * smooth((365 - y) / 120)
-        lift = 1.1 + 1.8 * chest
-        sway = 0.9 * tips
+        breast = oval(117, 310, 72, 75)
+        mantle = oval(205, 278, 117, 86)
+        neck = smooth((288 - y) / 80) * smooth((245 - x) / 90)
+        wing = smooth((x - 160) / 175) * smooth((390 - y) / 52)
+        train = smooth((x - 254) / 154) * smooth((y - 340) / 56)
+        # Chest pushes forward to the left; the folded wing opens only at its hem.
+        rib_x = -7.4 * breast + 1.6 * mantle
+        rib_y = 5.8 * mantle + 2.6 * breast
+        neck_x, neck_y = -2.1 * neck, (6.8 + (131 - x) * .022) * neck
+        flank_x, flank_y = 2.4 * wing, 5.4 * wing - 1.8 * breast
+        tip_x, tip_y = 2.0 * train, -3.6 * train
     else:
-        chest = np.exp(-((x - 324) / 95)**2 - ((y - 330) / 86)**2)
-        tips = smooth((220 - x) / 161) * smooth((438 - y) / 110)
-        lift = 1.4 + 2.4 * chest
-        sway = -1.5 * tips
+        cub = creature == "zheng_cub"
+        adult = creature == "zheng_duel"
+        shoulder = oval(345, 277 if adult or cub else 327, 93, 115 if adult or cub else 76)
+        chest = oval(396, 299 if cub else 351, 57, 68)
+        flank = oval(287, 338 if not cub else 303, 69, 64)
+        neck = smooth((x - 302) / 86) * smooth((366 - y) / 85)
+        mane = oval(365, 235, 86, 95) if adult else 0.
+        # Tail roots stay on the pelvis; higher tails lead the lower plumes.
+        tips = smooth((234 - x) / 157) * smooth((442 - y) / 80)
+        rib_x = 4.4 * chest + 1.4 * shoulder
+        rib_y = (11.3 if cub else 10.2) * shoulder + 2.2 * mane
+        neck_x = neck * (1.8 + (y - 245) * .012)
+        neck_y = neck * ((10.2 if cub else 6.5) + (x - 401) * .026)
+        flank_x = -2.5 * flank
+        flank_y = 4.8 * flank * np.clip((345 - y) / 36, -1, 1) - 1.4 * chest
+        tip_x, tip_y = -3.0 * tips, 7.0 * tips
     # Premultiplied interpolation avoids dark fringes around feathers and fur.
     src = np.array(pose, dtype=np.float32)
     src[:, :, :3] *= src[:, :, 3:] / 255
     yield pose
     for index in range(1, count):
+        # Quicker intake and a longer exhale. All delayed motions come to
+        # rest together at the seam, with zero velocity on both sides.
         angle = math.tau * index / count
-        breath = (1 - math.cos(angle)) / 2
-        # Small phase lag at the tips; both signals are periodic and start at rest.
-        follow = breath * (1 - 0.4 * math.sin(angle))
-        sx = x - planted * (sway * follow + 0.6 * chest * breath)
-        sy = y + planted * (lift * breath + 3.0 * tips * follow)
+        phase = angle + 0.38 * (1 - math.cos(angle))
+        breath = (1 - math.cos(phase)) / 2
+        lag = breath * math.sin(phase)
+        nod = breath - 0.24 * lag
+        belly = breath - 0.46 * lag
+        follow = breath - 0.72 * lag
+        if creature != "jinwu_final":
+            follow = follow + 0.35 * lag * np.clip((310 - y) / 145, -1, 1)
+        sx = x - planted * (rib_x * breath + neck_x * nod + flank_x * belly + tip_x * follow)
+        sy = y + planted * (rib_y * breath + neck_y * nod + flank_y * belly + tip_y * follow)
         ix = np.clip(sx.astype(int), 0, pose.width - 2)
         iy = np.clip(sy.astype(int), 0, pose.height - 2)
         fx, fy = (sx - ix.astype('f'))[..., None], (sy - iy.astype('f'))[..., None]
@@ -101,8 +147,7 @@ def breathing_idle(creature, pose):
         yield frame
 
 
-def bake_idle(source, creature, spec):
-    pose = read_frames(source, spec)[0]
+def bake_idle(creature, spec, pose):
     duration = IDLE_SECONDS[creature]
     count = round(FPS * duration)
     columns = math.ceil(math.sqrt(count))
@@ -111,8 +156,14 @@ def bake_idle(source, creature, spec):
         atlas.paste(frame, (i % columns * 512, i // columns * 512))
     atlas.save(ROOT / spec["path"].removeprefix("res://"))
     print(f"BAKED {creature}/idle frames={count} fps={FPS}", flush=True)
-    return dict(spec, columns=columns, frames=count, duration=duration, fps=FPS,
-                return_to_idle=False, interpolation="anchored-breathing")
+    return dict(with_ground_anchor(creature, spec), columns=columns, frames=count, duration=duration, fps=FPS,
+                return_to_idle=False, interpolation="layered-breathing")
+
+
+def with_ground_anchor(creature, spec):
+    if creature != "jinwu_final":
+        return spec
+    return dict(spec, foot_anchor=[spec["size"] / 2, JINWU_GROUND_ROW])
 
 
 def pair_backgrounds(frame):
@@ -168,12 +219,19 @@ def write_scene(creature, clips):
     import re
     text = re.sub(r'^hframes = \d+$', f'hframes = {clips["idle"]["columns"]}', text, flags=re.M)
     text = re.sub(r'^vframes = \d+$', f'vframes = {math.ceil(clips["idle"]["frames"]/clips["idle"]["columns"])}', text, flags=re.M)
+    if creature == "jinwu_final":
+        sprite = r'(\[node name="Sprite" type="Sprite2D" parent="\."\]\n)position = Vector2\([^\n]+\)(\nscale = Vector2\([^,]+, ([\d.]+)\))'
+        idle = clips["idle"]
+        offset = idle["size"] / 2 - idle["foot_anchor"][1]
+        text, matches = re.subn(sprite, lambda m: f'{m[1]}position = Vector2(0, {offset * float(m[3]):.5f}){m[2]}', text)
+        assert matches == 1, "Could not align the Jinwu sprite with the ground"
     path.write_text(text, encoding="utf-8")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rife", type=Path)
+    parser.add_argument("--creature", choices=IDLE_SECONDS, help="Rebuild only this creature in an existing bake")
     parser.add_argument("--idle-only", action="store_true", help="Refresh idle from original poses only")
     parser.add_argument("--source", type=Path, default=ROOT/"art/animation_keys")
     parser.add_argument("--work", type=Path, default=ROOT/"output/animation-30fps/bake")
@@ -181,9 +239,16 @@ def main():
     if args.idle_only:
         path = ASSETS / "manifest.json"
         baked = json.loads(path.read_text(encoding="utf-8"))
+        if args.creature in (None, "jinwu_final") and any(
+            clip["foot_anchor"][1] != JINWU_GROUND_ROW for clip in baked["creatures"]["jinwu_final"].values()
+        ):
+            parser.error("Rebake Jinwu's action clips for the updated ground anchor before using --idle-only")
         original = json.loads((args.source / "images/creatures/duel/manifest.json").read_text(encoding="utf-8"))
         for creature, clips in baked["creatures"].items():
-            clips["idle"] = bake_idle(args.source, creature, original["creatures"][creature]["idle"])
+            if args.creature and creature != args.creature:
+                continue
+            keys = original["creatures"][creature]
+            clips["idle"] = bake_idle(creature, keys["idle"], neutral_pose(args.source, creature, keys))
             write_scene(creature, {"idle": clips["idle"]})
         path.write_text(json.dumps(baked, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
         return
@@ -215,7 +280,9 @@ def main():
     input_count = 0
     digest = hashlib.sha256()
     for creature, clips in manifest["creatures"].items():
-        idle = read_frames(source, clips["idle"])[0]
+        if args.creature and creature != args.creature:
+            continue
+        idle = neutral_pose(source, creature, clips)
         for clip, spec in clips.items():
             raw = read_frames(source, spec)
             keys, times, duration = pose_timeline(creature, clip, spec, raw, idle)
@@ -248,12 +315,14 @@ def main():
                 raise SystemExit(f"RIFE failed ({process.returncode}); see {work/'rife.log'}")
         cache.write_text(signature)
     result = {"version": 2, "fps": FPS, "interpolation": "rife-v4.6-black-white-matte", "creatures": {}}
+    if args.creature:
+        result = json.loads((ASSETS / "manifest.json").read_text(encoding="utf-8"))
     previews = work/"previews"
     previews.mkdir(exist_ok=True)
     total_frames = 0
     for creature, clip, spec, keys, times, duration, offset in jobs:
         if clip == "idle":
-            target = bake_idle(source, creature, spec)
+            target = bake_idle(creature, spec, neutral_pose(source, creature, manifest["creatures"][creature]))
             result["creatures"].setdefault(creature, {})[clip] = target
             total_frames += target["frames"]
             continue
@@ -278,7 +347,7 @@ def main():
         for index, frame in enumerate(frames):
             atlas.alpha_composite(frame, (index % columns*size, index // columns*size))
         atlas.save(ROOT/spec["path"].removeprefix("res://"))
-        target = dict(spec, columns=columns, frames=count, duration=duration,
+        target = dict(with_ground_anchor(creature, spec), columns=columns, frames=count, duration=duration,
                       fps=FPS, return_to_idle=not spec["loop"] and clip not in ("defeat", "victory", "exhausted"))
         result["creatures"].setdefault(creature, {})[clip] = target
         # Every clip has a contact sheet for silhouette and edge review.
@@ -291,7 +360,8 @@ def main():
         total_frames += count
         print(f"BAKED {creature}/{clip} frames={count} fps={FPS}", flush=True)
     for creature, clips in result["creatures"].items():
-        write_scene(creature, clips)
+        if not args.creature or args.creature == creature:
+            write_scene(creature, clips)
     (ASSETS/"manifest.json").write_text(json.dumps(result, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     print(f"SMOOTH_DUEL_PASS clips={len(jobs)} frames={total_frames} fps={FPS}", flush=True)
 

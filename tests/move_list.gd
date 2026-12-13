@@ -81,8 +81,10 @@ func verify():
     await process_frame
     var settings=room.get_node("SettingsOverlay/SettingsPanel")
     var resume=settings.find_child("Resume",true,false)
-    var sound=settings.find_child("SoundToggle",true,false)
-    assert(not resume.get_global_rect().intersects(sound.get_global_rect()))
+    for name in ["MusicVolume","EffectsVolume"]:
+        var slider=settings.find_child(name,true,false)
+        assert(slider is HSlider and slider.size.x>=180)
+        assert(not resume.get_global_rect().intersects(slider.get_global_rect()))
     assert(settings.get_global_rect().encloses(resume.get_global_rect()))
     await key(KEY_F1)
     assert(sheet.visible and not room.get_node("SettingsOverlay").visible)

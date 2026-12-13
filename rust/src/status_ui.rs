@@ -79,19 +79,20 @@ impl UnitUi {
             parent.cast::<Control>().set_modulate(Color::WHITE);
         }
     }
-    pub fn hovered_index(&self) -> Option<usize> {
-        self.slots
-            .iter()
-            .enumerate()
-            .find(|(i, c)| {
-                self.values[*i] > 0
-                    && c.get_global_rect()
-                        .contains_point(c.get_global_mouse_position())
-            })
-            .map(|(i, _)| i)
+    pub fn status_at(&self, viewport_pos: Vector2) -> Option<usize> {
+        self.slots.iter().enumerate().find_map(|(i, slot)| {
+            if self.values[i] <= 0 || !slot.is_visible_in_tree() {
+                return None;
+            }
+            let local = slot.get_global_transform_with_canvas().affine_inverse() * viewport_pos;
+            Rect2::new(Vector2::ZERO, slot.get_size())
+                .contains_point(local)
+                .then_some(i)
+        })
     }
-    pub fn detail_for(&self, index: usize) -> String {
-        detail(index, self.values[index], self.ally)
+    pub fn detail_for(&self, index: usize) -> Option<String> {
+        let value = *self.values.get(index)?;
+        (value > 0).then(|| detail(index, value, self.ally))
     }
     pub fn new(stage: &mut Gd<Control>, pos: Vector2, ally: bool) -> Self {
         let mut anchor = Control::new_alloc();

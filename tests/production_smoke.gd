@@ -23,7 +23,10 @@ func verify():
     var stage=main.get_node("StageLayer/CombatRoom/CombatSceneContainer")
     var music=stage.get_node("BattleMusic")
     assert(music.playing and music.stream.loop)
-    assert(music.stream.resource_path=="res://audio/music/tanggu_battle.ogg")
+    assert(music.stream.resource_path=="res://audio/music/tanggu_wind.ogg", "Expected the selected dizi score")
+    print("MUSIC_ARRANGEMENT ",music.stream.resource_path)
+    assert(is_equal_approx(music.stream.loop_offset, 11.52))
+    assert(music.get_playback_position()<music.stream.loop_offset, "Startup must play the intro")
     var catalog=JSON.parse_string(FileAccess.get_file_as_string("res://content/opening.json"))
     var encounter=catalog.encounters.filter(func(e):return e.id=="opening.duel")[0]
     var enemy_stage=catalog.stages.filter(func(s):return s.id==encounter.enemy_stage)[0]
@@ -60,7 +63,17 @@ func verify():
     assert(not main.get_node("StageLayer/CombatRoom/CombatSceneContainer/DebugPlayArea").visible)
     assert(main.get_node("StageLayer/CombatRoom/CombatSceneContainer/zheng/Animator").is_playing())
     assert(main.get_node("StageLayer/CombatRoom/CombatSceneContainer/jinwu/Animator").is_playing())
-    print("PRODUCTION_SMOKE_PASS no_test_controls=true")
+    var loop_start=music.stream.loop_offset
+    music.seek(music.stream.get_length()-0.12)
+    var wrapped=false
+    for _frame in range(60):
+        await create_timer(0.01).timeout
+        var cursor=music.get_playback_position()
+        if cursor>=loop_start-0.05 and cursor<loop_start+0.75:
+            wrapped=true
+            break
+    assert(music.playing and wrapped, "EOF must return to the theme and skip the one-time intro")
+    print("PRODUCTION_SMOKE_PASS no_test_controls=true music_intro_once=true")
     main.queue_free()
     await process_frame
     # Let the audio mixer release stopped streams before tearing down the engine.

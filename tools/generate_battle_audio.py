@@ -23,6 +23,28 @@ CAPTION = (
     "restrained distorted guitar accents at climax, clear melodic identity, steady 120 BPM "
     "4/4 groove, evolving intensity then return to opening motif, continuous battle underscore."
 )
+ENSEMBLE_CAPTIONS = (
+    "Sparse Chinese chamber orchestra boss music, mythic Tanggu under the Fusang tree, "
+    "dark and intense. One exposed pipa plays a short angular pentatonic theme in uneven "
+    "groups of two, two and three. Low bowed strings hold long open fifths and leave room "
+    "for the pipa. One deep tanggu and wooden rim answer only at the ends of melodic "
+    "gestures. Late accents, broken pulse, unexpected silences, progressive odd-meter "
+    "instrumental underscore. Clean, dry, separated instruments; no drum kit, no vocals, "
+    "no continuous strumming, no competing lead. Brief dark string swell, then return to the main theme.",
+    "Instrumental boss score, Chinese myth and progressive chamber music, dark seven-eight "
+    "groove of 3+2+2, staggered accents and displaced drum fills. A single breathy low dizi "
+    "carries the main melody in clear short phrases, with pipa answering only in flute rests. "
+    "Low cellos sustain a quiet pedal, no repeating bass line. A single muted ritual drum is "
+    "part of the same rhythm as the lead with silence between phrases. Close clear balanced "
+    "recording, light room ambience, tense and agile rather than bombastic. Return to the "
+    "same dizi figure over the same low pedal at the end. No choir, no rock drum kit, no guitar.",
+    "Tanggu boss fight underscore, instrumental Chinese chamber music and dark neoclassical "
+    "strings. Restless compound three with uneven short-long accents, syncopated pipa lead "
+    "and gaps, low sustained bowed strings, one restrained tanggu answering the pipa in its "
+    "rests. A short passage of low dizi replaces the pipa lead, never playing over it. "
+    "Leave air between attacks, no steady kick or cymbal pattern, no dense percussion, "
+    "no counterpoint. Dark spacious mix, gradually build energy and return to the recurring opening figure.",
+)
 CUES = {
     "hit": (
         0.24,
@@ -112,20 +134,25 @@ def bgm(args):
     print(status, flush=True)
     if not ok:
         raise RuntimeError(status)
-    for index, seed in enumerate([2026121201, 2026121202, 2026121203, 2026121204]):
+    ensemble = args.mode == "bgm-ensemble"
+    variants = (
+        [(2026121311 + i, text, "3" if i == 2 else "", 108, 35) for i, text in enumerate(ENSEMBLE_CAPTIONS)]
+        if ensemble else [(seed, CAPTION, "4", 128, 50) for seed in range(2026121201, 2026121205)]
+    )
+    for index, (seed, caption, meter, duration, steps) in enumerate(variants):
         folder = args.work_dir / f"candidate_{index + 1}"
         folder.mkdir(exist_ok=True)
         if (folder / "result.json").exists():
             continue
         params = GenerationParams(
-            caption=CAPTION,
+            caption=caption,
             lyrics="[Instrumental]",
             instrumental=True,
-            bpm=120,
+            bpm=None if ensemble else 120,
             keyscale="D minor",
-            timesignature="4",
-            duration=128,
-            inference_steps=50,
+            timesignature=meter,
+            duration=duration,
+            inference_steps=steps,
             guidance_scale=7.0,
             seed=seed,
             thinking=True,
@@ -143,7 +170,8 @@ def bgm(args):
             folder / "result.json",
             {
                 "seed": seed,
-                "caption": CAPTION,
+                "caption": caption,
+                "generation": {"duration": duration, "timesignature": meter, "inference_steps": steps},
                 "audios": [{"path": item["path"]} for item in result.audios],
             },
         )
@@ -375,17 +403,21 @@ def verify(args):
     import numpy as np
     import soundfile as sf
 
-    path = ROOT / "audio/music/tanggu_battle.ogg"
+    path = ROOT / f"audio/music/tanggu_{args.arrangement}.ogg"
     audio, sr = sf.read(path, always_2d=True)
     assert 90 <= len(audio) / sr <= 125
     assert audio.shape[1] == 2 and np.isfinite(audio).all()
     assert np.max(np.abs(audio)) < 0.99
-    boundary = float(np.max(np.abs(audio[0] - audio[-1])))
+    loop_sample = round(args.loop_start * sr)
+    assert 0 <= loop_sample < len(audio)
+    loop = audio[loop_sample:]
+    boundary = float(np.max(np.abs(loop[0] - loop[-1])))
     typical = float(np.percentile(np.abs(np.diff(audio, axis=0)), 99.9))
     assert boundary < max(0.03, typical * 2), (boundary, typical)
     # Decode and concatenate actual runtime audio for five-cycle inspection.
     sf.write(
-        args.work_dir / "five_loops.flac", np.tile(audio, (5, 1)), sr, subtype="PCM_16"
+        args.work_dir / "five_loops.flac",
+        np.concatenate((audio[:loop_sample], np.tile(loop, (5, 1)))), sr, subtype="PCM_16"
     )
     sounds = []
     for path in sorted((ROOT / "audio/feedback").glob("*.wav")):
@@ -404,6 +436,8 @@ def verify(args):
     assert len(sounds) == 21, "All cue families and attack variations must be exported"
     report = {
         "music_seconds": len(audio) / sr,
+        "loop_start_seconds": loop_sample / sr,
+        "loop_seconds": len(loop) / sr,
         "sample_rate": sr,
         "boundary_jump": boundary,
         "within_track_99_9_percentile_jump": typical,
@@ -411,6 +445,11 @@ def verify(args):
         "sfx": sounds,
     }
     record(args.work_dir / "validation.json", report)
+    if not args.record_legacy_provenance:
+        print("AUDIO_ASSETS_PASS", json.dumps(report), flush=True)
+        return
+    if args.arrangement != "battle" or loop_sample or report["music_seconds"] != 111.992:
+        raise ValueError("Legacy provenance applies only to the original 111.992-second master")
     selection = json.loads(
         (args.work_dir / "selection.json").read_text(encoding="utf-8")
     )
@@ -444,7 +483,7 @@ def verify(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "mode", choices=["bgm", "sfx", "master-sfx", "master-bgm", "verify"]
+        "mode", choices=["bgm", "bgm-ensemble", "sfx", "master-sfx", "master-bgm", "verify"]
     )
     parser.add_argument(
         "--ace-root",
@@ -454,11 +493,21 @@ def main():
     parser.add_argument(
         "--ez-root", type=Path, default=Path("D:/GodotCode/audio-authoring/EzAudio")
     )
-    parser.add_argument("--work-dir", type=Path, default=ROOT / "output/audio-review")
+    parser.add_argument("--work-dir", type=Path)
+    parser.add_argument("--arrangement", choices=("battle", "wind", "ember"), default="battle")
+    parser.add_argument("--loop-start", type=float, default=0., help="With verify, loop offset in seconds")
+    parser.add_argument(
+        "--record-legacy-provenance", action="store_true",
+        help="With verify, record provenance for the archived ACE-Step mix only",
+    )
     args = parser.parse_args()
+    if args.work_dir is None:
+        args.work_dir = ROOT / "output/audio-review"
+        if args.mode == "bgm-ensemble":
+            args.work_dir /= "ensemble"
     args.work_dir = args.work_dir.resolve()
     args.work_dir.mkdir(parents=True, exist_ok=True)
-    globals()[args.mode.replace("-", "_")](args)
+    globals()["bgm" if args.mode == "bgm-ensemble" else args.mode.replace("-", "_")](args)
 
 
 if __name__ == "__main__":

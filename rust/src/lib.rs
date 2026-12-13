@@ -680,9 +680,15 @@ impl ShanhaiProject {
         }
     }
     #[func]
-    fn on_audio_toggle(&mut self) {
+    fn on_music_volume(&mut self, value: f64) {
         if let Some(view) = &mut self.view {
-            view.toggle_audio();
+            view.set_volume(feedback_audio::VolumeChannel::Music, value);
+        }
+    }
+    #[func]
+    fn on_effects_volume(&mut self, value: f64) {
+        if let Some(view) = &mut self.view {
+            view.set_volume(feedback_audio::VolumeChannel::Effects, value);
         }
     }
     #[cfg(feature = "test-harness")]
@@ -733,6 +739,10 @@ impl ShanhaiProject {
                 json!({"turn":self.battle.turn(),"state":self.battle.diagnostic_state()}),
             );
         }
-        let _ = self.battle.end_turn(self.battle.turn());
+        if self.battle.end_turn(self.battle.turn()).is_ok()
+            && let Some(view) = &mut self.view
+        {
+            view.refresh_end_turn(&self.battle);
+        }
     }
 }

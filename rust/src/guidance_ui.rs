@@ -1,12 +1,14 @@
 //! Presentation-only action hints and the temporary Esc settings overlay.
 use crate::combat::{BattleResult, DemoSnapshot};
+use crate::feedback_audio::{DEFAULT_VOLUME, VolumeChannel};
 use crate::ui_common::{button, rect, text};
-use godot::classes::control::MouseFilter;
+use godot::classes::control::{MouseFilter, SizeFlags};
 use godot::classes::line_2d::{LineCapMode, LineJointMode};
 use godot::classes::{
-    Button, Control, Line2D, MarginContainer, Node2D, PanelContainer, Polygon2D, StyleBoxFlat,
-    VBoxContainer,
+    Control, HBoxContainer, HSlider, Label, Line2D, MarginContainer, Node2D, PanelContainer,
+    Polygon2D, StyleBoxFlat, VBoxContainer,
 };
+use godot::global::{HorizontalAlignment, VerticalAlignment};
 use godot::prelude::*;
 
 pub struct Gesture {
@@ -279,9 +281,71 @@ fn contrast_line(parent: &mut Gd<Node2D>) -> (Gd<Line2D>, Gd<Line2D>) {
 
 pub struct SettingsUi {
     overlay: Gd<Control>,
-    pub audio: Gd<Button>,
+    music_percent: Gd<Label>,
+    effects_percent: Gd<Label>,
 }
 impl SettingsUi {
+    fn volume_row(
+        parent: &mut Gd<godot::classes::Node>,
+        key: &str,
+        caption: &str,
+        callback: &Callable,
+    ) -> Gd<Label> {
+        let mut row = HBoxContainer::new_alloc();
+        row.set_name(&format!("{key}Row"));
+        row.add_theme_constant_override("separation", 14);
+        parent.add_child(&row);
+        let mut row = row.upcast();
+        let mut label = text(
+            &mut row,
+            &format!("{key}Label"),
+            caption,
+            Vector2::ZERO,
+            Vector2::ZERO,
+            20,
+        );
+        label.set_vertical_alignment(VerticalAlignment::CENTER);
+        let mut slider = HSlider::new_alloc();
+        slider.set_name(&format!("{key}Volume"));
+        slider.set_custom_minimum_size(Vector2::new(210., 40.));
+        slider.set_h_size_flags(SizeFlags::EXPAND_FILL);
+        slider.set_max(100.);
+        slider.set_step(1.);
+        slider.set_value(f64::from(DEFAULT_VOLUME));
+        for (name, colour) in [
+            ("slider", "#325256"),
+            ("grabber_area", "#76cbb9"),
+            ("grabber_area_highlight", "#a6e9d4"),
+        ] {
+            let mut bar = StyleBoxFlat::new_gd();
+            bar.set_bg_color(Color::from_html(colour).unwrap());
+            bar.set_corner_radius_all(3);
+            bar.set_content_margin_all(3.);
+            slider.add_theme_stylebox_override(name, &bar);
+        }
+        row.add_child(&slider);
+        slider.connect("value_changed", callback);
+        let mut percent = text(
+            &mut row,
+            &format!("{key}Percent"),
+            &format!("{DEFAULT_VOLUME}%"),
+            Vector2::ZERO,
+            Vector2::ZERO,
+            18,
+        );
+        percent.set_custom_minimum_size(Vector2::new(58., 0.));
+        percent.set_horizontal_alignment(HorizontalAlignment::RIGHT);
+        percent.set_vertical_alignment(VerticalAlignment::CENTER);
+        percent
+    }
+    pub fn set_percent(&mut self, channel: VolumeChannel, percent: u8) {
+        let label = match channel {
+            VolumeChannel::Music => &mut self.music_percent,
+            VolumeChannel::Effects => &mut self.effects_percent,
+        };
+        label.set_text(&format!("{percent}%"));
+    }
+
     pub fn new(stage: &mut Gd<Control>, root: &Gd<Node2D>) -> Self {
         let mut overlay = Control::new_alloc();
         overlay.set_name("SettingsOverlay");
@@ -325,13 +389,17 @@ impl SettingsUi {
             Vector2::ZERO,
             26,
         );
-        let mut audio = button(
+        let music_percent = Self::volume_row(
             &mut parent,
-            "SoundToggle",
-            "音量：60%",
-            Vector2::ZERO,
-            Vector2::ZERO,
-            &root.callable("on_audio_toggle"),
+            "Music",
+            "音乐",
+            &root.callable("on_music_volume"),
+        );
+        let effects_percent = Self::volume_row(
+            &mut parent,
+            "Effects",
+            "音效",
+            &root.callable("on_effects_volume"),
         );
         let mut close = button(
             &mut parent,
@@ -341,12 +409,14 @@ impl SettingsUi {
             Vector2::ZERO,
             &root.callable("on_settings"),
         );
-        for b in [&mut audio, &mut close] {
-            b.set_z_index(0);
-            b.set_custom_minimum_size(Vector2::new(300., 48.));
-        }
+        close.set_z_index(0);
+        close.set_custom_minimum_size(Vector2::new(300., 48.));
         overlay.hide();
-        Self { overlay, audio }
+        Self {
+            overlay,
+            music_percent,
+            effects_percent,
+        }
     }
     pub fn is_open(&self) -> bool {
         self.overlay.is_visible()

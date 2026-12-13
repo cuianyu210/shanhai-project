@@ -18,7 +18,7 @@
         "source_scale": 0.921212,
         "fps": 30,
         "return_to_idle": false,
-        "interpolation": "anchored-breathing"
+        "interpolation": "layered-breathing"
       },
       "claw": {
         "path": "res://images/creatures/duel/zheng_young/claw.png",
@@ -231,7 +231,7 @@
         "source_scale": 0.932515,
         "fps": 30,
         "return_to_idle": false,
-        "interpolation": "anchored-breathing"
+        "interpolation": "layered-breathing"
       },
       "bite": {
         "path": "res://images/creatures/duel/zheng_duel/bite.png",
@@ -469,12 +469,12 @@
         "loop": true,
         "foot_anchor": [
           256.0,
-          488
+          474
         ],
         "source_scale": 0.892368,
         "fps": 30,
         "return_to_idle": false,
-        "interpolation": "anchored-breathing"
+        "interpolation": "layered-breathing"
       },
       "pounce": {
         "path": "res://images/creatures/duel/jinwu_final/pounce.png",
@@ -485,7 +485,7 @@
         "loop": false,
         "foot_anchor": [
           256.0,
-          488
+          474
         ],
         "source_scale": 0.892368,
         "fps": 30,
@@ -500,7 +500,7 @@
         "loop": false,
         "foot_anchor": [
           256.0,
-          488
+          474
         ],
         "source_scale": 0.892368,
         "fps": 30,
@@ -515,7 +515,7 @@
         "loop": false,
         "foot_anchor": [
           256.0,
-          488
+          474
         ],
         "source_scale": 0.892368,
         "fps": 30,
@@ -530,7 +530,7 @@
         "loop": false,
         "foot_anchor": [
           256.0,
-          488
+          474
         ],
         "source_scale": 0.892368,
         "fps": 30,
@@ -545,7 +545,7 @@
         "loop": false,
         "foot_anchor": [
           256.0,
-          488
+          474
         ],
         "source_scale": 0.892368,
         "fps": 30,
@@ -560,7 +560,7 @@
         "loop": false,
         "foot_anchor": [
           256.0,
-          488
+          474
         ],
         "source_scale": 0.892368,
         "fps": 30,
@@ -575,7 +575,7 @@
         "loop": false,
         "foot_anchor": [
           256.0,
-          488
+          474
         ],
         "source_scale": 0.892368,
         "fps": 30,
@@ -590,7 +590,7 @@
         "loop": false,
         "foot_anchor": [
           256.0,
-          488
+          474
         ],
         "source_scale": 0.892368,
         "fps": 30,
@@ -605,7 +605,7 @@
         "loop": false,
         "foot_anchor": [
           256.0,
-          488
+          474
         ],
         "source_scale": 0.892368,
         "fps": 30,
@@ -620,7 +620,7 @@
         "loop": false,
         "foot_anchor": [
           256.0,
-          488
+          474
         ],
         "source_scale": 0.892368,
         "fps": 30,
@@ -635,7 +635,7 @@
         "loop": false,
         "foot_anchor": [
           256.0,
-          488
+          474
         ],
         "source_scale": 0.892368,
         "fps": 30,
@@ -657,7 +657,7 @@
         "source_scale": 1.027027,
         "fps": 30,
         "return_to_idle": false,
-        "interpolation": "anchored-breathing"
+        "interpolation": "layered-breathing"
       },
       "hit": {
         "path": "res://images/creatures/duel/zheng_cub/hit.png",
