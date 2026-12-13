@@ -1,0 +1,317 @@
+<?xml version='1.0' encoding='utf-8'?>
+<WwiseDocument Type="WorkUnit" ID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" SchemaVersion="139">
+	<Events>
+		<WorkUnit Name="Default Work Unit" ID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" PersistMode="Standalone">
+			<ChildrenList>
+				<Event Name="Play_Tanggu" ID="{5B6064FB-0142-5DA4-AFFD-08743CCB9C5A}">
+					<ChildrenList>
+						<Action Name="" ID="{390D5E7D-A729-521D-A4DE-1DA715499A80}" ShortID="811954618">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="Tanggu" ID="{3842C966-D10E-5459-B699-F5AB3A82A2AC}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_cancel" ID="{2D6E560F-30D0-51FB-BB0F-EA72483B0D1E}">
+					<ChildrenList>
+						<Action Name="" ID="{6651C1A2-5C5E-5673-9F5D-AE955EEBF552}" ShortID="218386995">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="cancel" ID="{6974F903-1A7E-5F22-8815-B8DCCFF56DAA}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_charge" ID="{34D1D6A5-0B81-53A3-B7DD-24D369CBD5D6}">
+					<ChildrenList>
+						<Action Name="" ID="{0FA28373-7A75-5B6A-B3D2-16D446828C03}" ShortID="266957685">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="charge" ID="{2209A87C-2A71-5A7D-8372-4E48F482B42D}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_combo" ID="{0FB746E7-F1B5-5DDF-865D-30CC739804AF}">
+					<ChildrenList>
+						<Action Name="" ID="{980788A0-7FEB-5499-A5EB-EDABD3606A94}" ShortID="673974328">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="combo" ID="{F8BD781D-3068-53DF-9AFA-AE51D6878608}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_cry" ID="{21A27EDE-E188-5724-9EE6-98BB1D20E83C}">
+					<ChildrenList>
+						<Action Name="" ID="{83081FC2-B963-5241-988F-79C56AD654B2}" ShortID="20028508">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="cry" ID="{B70F63FD-E190-50EF-91C1-FC0D34814E11}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_evolution" ID="{0AD0E99F-814B-5DDD-94FA-C4F961AF7C11}">
+					<ChildrenList>
+						<Action Name="" ID="{F367A37E-8A5B-54F5-838D-8586A811452D}" ShortID="272875031">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="evolution" ID="{C8574DD4-10E1-5ABC-BBCC-06581A99FFD5}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_guard" ID="{689DDDE3-187C-579A-A819-5166F9FC62E1}">
+					<ChildrenList>
+						<Action Name="" ID="{F661C515-FE38-5C08-A386-74347A791B53}" ShortID="240773554">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="guard" ID="{B91A41AC-1413-59E0-8A6A-54B4D0DCA6DD}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_heavy" ID="{937CE766-CDB5-5AD0-940C-79E4C7FAEB6D}">
+					<ChildrenList>
+						<Action Name="" ID="{E28086CB-18F3-5448-9B24-E76A68383BC0}" ShortID="731113763">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="heavy" ID="{13FE0D11-CA3A-5F49-A36F-7FE2F153B717}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_heavy_2" ID="{4E5954D2-EDEA-584C-BFBD-22E0E9D4E0AA}">
+					<ChildrenList>
+						<Action Name="" ID="{1B2DC817-1510-580C-9BBF-41B4EDA5E8C6}" ShortID="428330782">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="heavy_2" ID="{BC3E1CD6-38C1-5107-8533-76743DC96B8C}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_heavy_3" ID="{6CD9D5F7-8F41-5441-B097-FA7AFC7BC581}">
+					<ChildrenList>
+						<Action Name="" ID="{DF787ADB-9145-5AFE-BA20-CEB593E33D32}" ShortID="42377100">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="heavy_3" ID="{1DD717C5-A2F5-582B-BCCA-A5ECB901FA20}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_hit" ID="{7097F9DF-FC63-5BE0-9BDB-E1BFFC672DA9}">
+					<ChildrenList>
+						<Action Name="" ID="{D2961DE5-60C9-5FF5-8E91-8CC784DB205D}" ShortID="202840222">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="hit" ID="{69C22E7D-2A34-5411-9DFF-E180222D6096}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_hit_2" ID="{09C3E536-B96B-5850-9176-7BC8D3EB9FD5}">
+					<ChildrenList>
+						<Action Name="" ID="{16A78512-D115-55D1-8AAF-4D314FFC558D}" ShortID="772372979">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="hit_2" ID="{A9A08350-CC25-57AA-8108-B878E7CB5B0E}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_hit_3" ID="{CE4FD477-6E8A-5072-A110-161E8B78B330}">
+					<ChildrenList>
+						<Action Name="" ID="{AA7A2D10-A699-542C-A77E-7F74982CDF3A}" ShortID="346640997">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="hit_3" ID="{C86C6814-2508-53AD-81B8-9A4696597844}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_horn" ID="{E645C515-5A50-5545-AD14-99B93FE7EBDC}">
+					<ChildrenList>
+						<Action Name="" ID="{326A2609-6C0E-53D8-B18F-21BC06C8A4D6}" ShortID="58639624">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="horn" ID="{A06E4C97-5ADE-59C4-8074-559336106A4D}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_horn_2" ID="{F71E73C8-3072-5CA7-976C-02D701F1B7A7}">
+					<ChildrenList>
+						<Action Name="" ID="{5F60CDFA-736D-5AF6-A347-02D893A0F0B5}" ShortID="383038319">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="horn_2" ID="{C9D70864-732E-58B0-B355-E34BBB141F21}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_horn_3" ID="{DA51E34A-072B-5230-8565-4ABD59050F5D}">
+					<ChildrenList>
+						<Action Name="" ID="{C0BFF91C-8A9F-5A63-BF20-B1AD37FB6581}" ShortID="741251833">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="horn_3" ID="{6CC8F150-F7B6-5C3E-8902-FF0FED2BF947}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_status" ID="{654763B6-3AFE-5F55-BBDA-F6CD216B4EB5}">
+					<ChildrenList>
+						<Action Name="" ID="{62E07714-7F4B-5E05-972F-DDA57810C86C}" ShortID="531864413">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="status" ID="{1631FF1F-C773-5974-873D-0AD1781E4DC5}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_submit" ID="{3D5F5A5C-3B5B-507D-8D87-7539AEECE635}">
+					<ChildrenList>
+						<Action Name="" ID="{C2556F5B-2F99-5185-8D11-F33A9339CDB7}" ShortID="292114948">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="submit" ID="{805659A9-7A61-58C8-87F4-0B258F9DD0BF}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_tail" ID="{53B62054-2144-5083-8B59-62E0A4C83E97}">
+					<ChildrenList>
+						<Action Name="" ID="{13379B5C-5F16-5F0C-9291-2CCCE0B61D08}" ShortID="477186973">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="tail" ID="{84D6BDD6-FB2A-56BA-B798-D114860BBD0F}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_tail_2" ID="{5DF3B019-2D03-5C80-9C52-89B0376EAE2A}">
+					<ChildrenList>
+						<Action Name="" ID="{2D0699D4-5F98-576D-A26B-A41FA5F578B1}" ShortID="600302112">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="tail_2" ID="{291C4ACF-E303-598D-92AD-0BA7C704FD84}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_tail_3" ID="{3692BCA5-CF9C-5EEF-9A7E-3DE18F1A0D47}">
+					<ChildrenList>
+						<Action Name="" ID="{2BF781BE-3455-5B5B-B9FE-A0304E11B391}" ShortID="778828682">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="tail_3" ID="{FDB01A81-936B-512A-B6DF-341F9624402A}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_ultimate" ID="{DBEA72B8-2FDB-501C-8F9B-EB574BE38677}">
+					<ChildrenList>
+						<Action Name="" ID="{F236A10C-DC1D-53E7-971A-17A9DF7B6709}" ShortID="414394553">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="1" />
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target" CompanyID="4095" PluginID="65535" PluginType="15">
+									<ObjectRef Name="ultimate" ID="{4F8C3D9B-D602-5256-9E9F-67367B6A0516}" WorkUnitID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" />
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+			</ChildrenList>
+		</WorkUnit>
+	</Events>
+</WwiseDocument>

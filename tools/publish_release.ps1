@@ -82,27 +82,43 @@ try {
     Invoke-ReleaseCheck 'cargo' @('test', '--offline', '--locked', '--manifest-path', 'rust/Cargo.toml') 'rust-tests.log' 'test result: ok'
     Invoke-ReleaseCheck 'cargo' @('build', '--offline', '--locked', '--manifest-path', 'rust/Cargo.toml') 'editor-build.log'
     Invoke-ReleaseCheck 'cargo' @('build', '--offline', '--locked', '--manifest-path', 'rust/Cargo.toml', '--release') 'release-build.log'
-    Invoke-ReleaseCheck $GodotEngine @('--headless', '--editor', '--path', '.', '--import') 'import.log'
+    # Batch builds use the checked-in Wwise data. Keep the editor browser's
+    # periodic icon refresh out of the dummy renderer during import/export.
+    Invoke-ReleaseCheck $GodotEngine @('--headless', '--editor', '--path', '.', '--import', '--fixed-fps', '1000000') 'import.log'
+    Invoke-ReleaseCheck $GodotEngine @('--headless', '--path', '.', '--script', 'res://tests/brand_splash.gd', '--max-fps', '60', '--quit-after', '720') 'brand-splash.log' 'BRAND_SPLASH_PASS'
     Invoke-ReleaseCheck $GodotEngine @('--headless', '--path', '.', '--script', 'res://tests/production_smoke.gd', '--quit-after', '300') 'production-contract.log' 'PRODUCTION_SMOKE_PASS'
     $packageExe = Join-Path $packageRoot 'ShanhaiProject.exe'
-    Invoke-ReleaseCheck $GodotEngine @('--headless', '--path', '.', '--export-release', 'shanhai-project', $packageExe) 'export.log'
+    Invoke-ReleaseCheck $GodotEngine @('--headless', '--path', '.', '--fixed-fps', '1000000', '--export-release', 'shanhai-project', $packageExe) 'export.log' 'SHANHAI_EXPORT_RUST release'
     if (-not (Test-Path -LiteralPath $packageExe -PathType Leaf) -or
         -not (Test-Path -LiteralPath (Join-Path $packageRoot 'shanhai_project.dll') -PathType Leaf)) {
         throw 'Export is missing the executable or the Rust extension.'
+    }
+    $builtDll = Join-Path $env:CARGO_TARGET_DIR 'release/shanhai_project.dll'
+    $exportedDll = Join-Path $packageRoot 'shanhai_project.dll'
+    if ((Get-FileHash -LiteralPath $builtDll).Hash -ne (Get-FileHash -LiteralPath $exportedDll).Hash) {
+        throw 'Exported Rust extension differs from the current Release build.'
     }
 
     $smokeLog = Join-Path $logRoot 'exported-startup.log'
     $env:SHANHAI_LOG_DIR = Join-Path $logRoot 'exported-diagnostics'
     $smoke = Start-Process -FilePath $packageExe -WorkingDirectory $packageRoot -WindowStyle Hidden -PassThru `
-        -ArgumentList @('--headless', '--quit-after', '180', '--fixed-fps', '60', '--log-file', "`"$smokeLog`"")
+        -ArgumentList @('--headless', '--quit-after', '480', '--max-fps', '60', '--log-file', "`"$smokeLog`"")
     if (-not $smoke.WaitForExit(30000)) {
         $smoke.Kill()
         $smoke.WaitForExit()
         throw "Exported game did not exit in 30 seconds. See $smokeLog"
     }
     $body = [IO.File]::ReadAllText($smokeLog)
-    if ($smoke.ExitCode -ne 0 -or $body -match '(?m)^(SCRIPT ERROR|ERROR:)' -or -not $body.Contains('SHANHAI_DEMO_READY')) {
+    if ($smoke.ExitCode -ne 0 -or $body -match '(?m)^(SCRIPT ERROR|ERROR:)' -or
+        -not $body.Contains('SHANHAI_DEMO_READY') -or -not $body.Contains('SHANHAI_WWISE_READY music=Play_Tanggu effects=true')) {
         throw "Exported game failed its startup check. See $smokeLog"
+    }
+    $manifest = Get-Content -LiteralPath 'images/creatures/duel/manifest.json' -Raw | ConvertFrom-Json
+    foreach ($actor in @('zheng_young', 'jinwu_final')) {
+        $idle = $manifest.creatures.$actor.idle
+        $rows = [Math]::Ceiling($idle.frames / $idle.columns)
+        $marker = "SHANHAI_ACTOR scene=res://scenes/creatures/$actor.tscn texture=$($idle.path) grid=$($idle.columns)x$rows"
+        if (-not $body.Contains($marker)) { throw "Wrong exported actor or idle atlas: $actor. See $smokeLog" }
     }
     $sessions = @(Get-ChildItem -LiteralPath $env:SHANHAI_LOG_DIR -Filter session.json -File -Recurse)
     if ($sessions.Count -ne 1) { throw 'Expected one exported-game diagnostic session.' }

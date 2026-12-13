@@ -27,33 +27,31 @@ func shot(label: String):
     await RenderingServer.frame_post_draw
     DirAccess.make_dir_recursive_absolute("res://output/duel")
     root.get_texture().get_image().save_png("res://output/duel/"+label+"-"+str(root.size.x)+"x"+str(root.size.y)+".png")
-func verify_music_exit(music: AudioStreamPlayer):
+func check_unloaded(bank: String):
+    var ak=Engine.get_singleton("Wwise")
+    assert(ak.load_bank(bank) and ak.unload_bank(bank),"Bank retained: "+bank)
+func verify_music_exit(music: Node):
     for _tick in range(20):
         if state().closing!=null: break
         await step(0.05)
-    assert(state().closing!=null and music.playing)
-    var bus=AudioServer.get_bus_index("Music")
-    var gain=AudioServer.get_bus_volume_db(bus)
-    var muted=AudioServer.is_bus_mute(bus)
-    var track=weakref(music.stream)
-    var initial=music.volume_linear
+    var track=music.get_meta("playing_id")
+    assert(state().closing!=null and track>0)
+    var initial=music.get_meta("gain")
+    var slider=room.get_node("SettingsOverlay").find_child("MusicVolume",true,false)
+    var selected=slider.value
     await step(0.15)
-    assert(music.playing and music.volume_linear>0.0 and music.volume_linear<initial*0.75,
-        "BGM must fade during the first closing animation")
+    var level=music.get_meta("gain")
+    assert(music.get_meta("playing_id")==track)
+    assert(level==0 if selected==0 else level>0 and level<initial*0.75)
     await step(0.25)
-    assert(not music.playing and music.volume_linear==0.0 and music.stream==null,
-        "BGM must reach zero and release its stream within 400 ms")
-    # Let the audio thread finish its current mix before checking ownership.
-    for _tick in range(50):
-        if track.get_ref()==null: break
-        await create_timer(0.02).timeout
-    assert(track.get_ref()==null,"The finished battle must not retain the Ogg resource")
-    assert(AudioServer.get_bus_volume_db(bus)==gain and AudioServer.is_bus_mute(bus)==muted)
-    print("MUSIC_RELEASE_PASS ",state().closing.phase," muted=",muted)
+    assert(music.get_meta("playing_id")==0 and music.get_meta("gain")==0)
+    check_unloaded("BattleMusic.bnk")
+    assert(slider.value==selected)
+    print("MUSIC_RELEASE_PASS ",state().closing.phase," volume=",selected)
 func verify():
     var music=room.get_node("CombatSceneContainer/BattleMusic")
-    assert(music.playing and music.stream.loop)
-    var stream=weakref(music.stream)
+    var track=music.get_meta("playing_id")
+    assert(track>0 and music.get_meta("event")=="Play_Tanggu")
     var enemy=room.get_node("CombatSceneContainer/jinwu")
     assert(enemy.scene_file_path=="res://scenes/creatures/jinwu_final.tscn")
     await step(1.)
@@ -77,7 +75,7 @@ func verify():
         assert(room.get_node("CombatSceneContainer/jinwu")==enemy,
             "Tutorial HP phases must keep the same terminal growth-form actor")
     await step(3.)
-    assert(music.playing and music.stream==stream.get_ref(),"Production tutorial must preserve the shared music")
+    assert(music.get_meta("playing_id")==track and Engine.get_singleton("Wwise").get_source_play_position(track,false)>0)
     assert(state().stage=="zheng.one")
     assert(state().enemy_stage=="jinwu.final")
     assert(state().ally.health==60 and state().enemy.health==320)
@@ -134,9 +132,8 @@ func verify():
     main.on_settings()
     volume.value=37
     main.on_settings()
-    var music_bus=AudioServer.get_bus_index("Music")
-    var selected_db=AudioServer.get_bus_volume_db(music_bus)
-    assert(not AudioServer.is_bus_mute(music_bus) and selected_db < -8.0)
+    var selected_gain=music.get_meta("gain")
+    assert(selected_gain>0)
     var hand=main.test_snapshot().hand
     var found=false
     for card in hand:
@@ -155,9 +152,9 @@ func verify():
     assert(not room.get_node("SettingsOverlay").visible)
     await shot("enemy-final-ultimate")
     await step(2.2)
-    assert(not music.playing and music.stream==null)
-    var clash_voices=room.get_node("CombatSceneContainer").find_children("FeedbackVoice*","AudioStreamPlayer",false,false)
-    assert(clash_voices.any(func(voice):return voice.stream!=null and voice.stream.resource_path.ends_with("/ultimate.wav")),
+    assert(music.get_meta("playing_id")==0)
+    var clash_voices=room.get_node("CombatSceneContainer").find_children("FeedbackVoice*","Node",false,false)
+    assert(clash_voices.any(func(voice):return voice.get_meta("playing_id")>0 and voice.get_meta("event")=="Play_ultimate"),
         "Clash sound must still be available after the music stops")
     await shot("ultimate-clash")
     await step(4.2)
@@ -169,9 +166,10 @@ func verify():
     await step(5.)
     assert(state().closing.phase=="Black")
     assert(state().result=="Victory")
-    assert(not music.playing and music.stream==null and music.volume_linear==0.0)
+    assert(music.get_meta("playing_id")==0 and music.get_meta("gain")==0)
+    check_unloaded("BattleEffects.bnk")
     for i in range(12):
-        assert(room.get_node("CombatSceneContainer/FeedbackVoice"+str(i)).stream==null)
+        assert(room.get_node("CombatSceneContainer/FeedbackVoice"+str(i)).get_meta("playing_id")==0)
     for label in main.find_children("EndText","Label",true,false):
         assert(not label.visible)
     await shot("victory-black")
@@ -180,12 +178,12 @@ func verify():
     assert(main.test_duel_state()==frozen)
     main.test_duel_start(3)
     await step(1.)
-    assert(music.playing and music.stream.loop and music.volume_linear>0.0)
-    assert(volume.value==37 and AudioServer.get_bus_volume_db(music_bus)==selected_db)
+    assert(music.get_meta("playing_id")>0 and music.get_meta("playing_id")!=track)
+    assert(volume.value==37 and music.get_meta("gain")==selected_gain)
     main.on_settings()
     volume.value=0
     main.on_settings()
-    assert(AudioServer.is_bus_mute(music_bus))
+    assert(music.get_meta("gain")==0)
     main.on_end_turn()
     await verify_music_exit(music)
     assert(state().closing.phase=="Fallen")
@@ -193,8 +191,8 @@ func verify():
     await step(4.)
     assert(state().closing.phase=="Black")
     assert(state().result=="Defeat")
-    assert(not music.playing and music.stream==null and music.volume_linear==0.0)
-    assert(volume.value==0 and AudioServer.is_bus_mute(music_bus))
+    assert(music.get_meta("playing_id")==0 and music.get_meta("gain")==0 and volume.value==0)
+    check_unloaded("BattleEffects.bnk")
     await shot("defeat-black")
     print("OPENING_DUEL_PASS stage1 stage2 recipes finale regression nightmare blackout")
     quit()

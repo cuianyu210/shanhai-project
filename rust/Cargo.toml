@@ -8,7 +8,8 @@ rust-version = "1.94"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-godot = { version = "0.5.6", features = ["api-4-5"] }
+# Wwise may deliver engine diagnostics from its audio thread.
+godot = { version = "0.5.6", features = ["api-4-5", "experimental-threads"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

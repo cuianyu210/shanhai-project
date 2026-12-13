@@ -14,6 +14,13 @@ if destination==source or source in destination.parents:
 if destination.exists():
     raise SystemExit("Destination must not already exist.")
 def ignore(directory,names):
+    path = Path(directory).relative_to(source).as_posix()
+    if path == 'art/audio/Shanhai':
+        return [name for name in names if name in ('.cache', 'Originals') or name.endswith(('.wsettings','.validationcache'))]
+    if path == 'addons/Wwise/native/lib':
+        return [name for name in names if name != 'win64']
+    if path.startswith('addons/Wwise/native/lib/win64/'):
+        return [name for name in names if name.endswith(('.pdb','.lib','.exp'))]
     excluded={".git",".godot",".idea","target","output","Saved","node_modules","__pycache__","export",
               "AGENTS.md","BRAINSTORM_HANDOFF.md","app_icon_prompt.txt","Humanizer-zh-main.zip"}
     return [name for name in names if name in excluded or name.endswith("forai") or name=="card_game_core.zip"]

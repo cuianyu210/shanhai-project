@@ -28,7 +28,7 @@ Invoke-Check 'cargo' @('test','--offline','--locked','--manifest-path','rust/Car
 Invoke-Check 'cargo' @('test','--offline','--locked','--manifest-path','rust/Cargo.toml','--example','duel_balance') 'duel-policy-tests.log' 'test result: ok'
 Invoke-Check 'cargo' @('clippy','--offline','--locked','--manifest-path','rust/Cargo.toml','--all-targets','--all-features','--','-D','warnings') 'clippy.log'
 Invoke-Check 'cargo' @('build','--offline','--locked','--manifest-path','rust/Cargo.toml','--features','test-harness') 'harness-build.log'
-Invoke-Check $GodotEngine @('--headless','--editor','--path','.','--import') 'import.log'
+Invoke-Check $GodotEngine @('--headless','--editor','--path','.','--import','--fixed-fps','1000000') 'import.log'
 $env:SHANHAI_LEGACY_VALIDATION='1'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/icon_config.gd','--quit-after','120') 'icon-config.log' 'ICON_CONFIG_PASS'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/opening_smoke.gd','--quit-after','300') 'opening-smoke.log' 'OPENING_SMOKE_PASS'
@@ -115,7 +115,8 @@ if ($Render) {
     Remove-Item Env:SHANHAI_DUEL_CAPTURE -ErrorAction SilentlyContinue
 }
 Invoke-Check 'cargo' @('build','--offline','--locked','--manifest-path','rust/Cargo.toml') 'production-build.log'
-Invoke-Check $GodotEngine @('--headless','--path','.','--quit-after','180','--fixed-fps','60') 'production-smoke.log' 'SHANHAI_DEMO_READY'
+Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/brand_splash.gd','--max-fps','60','--quit-after','720') 'brand-splash.log' 'BRAND_SPLASH_PASS'
+Invoke-Check $GodotEngine @('--headless','--path','.','--quit-after','480','--max-fps','60') 'production-smoke.log' 'SHANHAI_DEMO_READY'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/production_smoke.gd','--quit-after','300') 'production-contract.log' 'PRODUCTION_SMOKE_PASS'
 $env:SHANHAI_SEED=$priorSeed
 $env:SHANHAI_LEGACY_VALIDATION=$priorLegacy

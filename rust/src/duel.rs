@@ -1,4 +1,5 @@
 //! Content-driven battle model. No engine objects or animation callbacks.
+pub(crate) mod forecast;
 use crate::battle_flow::*;
 use crate::{
     cards::{SeededRng, shuffle},

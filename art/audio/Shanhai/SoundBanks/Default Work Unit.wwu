@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='utf-8'?>
+<WwiseDocument Type="WorkUnit" ID="{DC85ECEA-E49F-497C-8BCA-71D30F0D9F18}" SchemaVersion="139">
+	<SoundBanks>
+		<WorkUnit Name="Default Work Unit" ID="{DC85ECEA-E49F-497C-8BCA-71D30F0D9F18}" PersistMode="Standalone">
+			<ChildrenList>
+				<SoundBank Name="BattleMusic" ID="{BFD55E8D-A440-5220-AC21-E0109B5E7462}">
+					<ObjectInclusionList>
+						<ObjectRef Name="Play_Tanggu" ID="{5B6064FB-0142-5DA4-AFFD-08743CCB9C5A}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+					</ObjectInclusionList>
+					<ObjectExclusionList />
+					<GameSyncExclusionList />
+				</SoundBank>
+				<SoundBank Name="BattleEffects" ID="{49CCCA7C-A8B9-5D9C-97B4-3752BC2F428A}">
+					<ObjectInclusionList>
+						<ObjectRef Name="Play_cancel" ID="{2D6E560F-30D0-51FB-BB0F-EA72483B0D1E}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_charge" ID="{34D1D6A5-0B81-53A3-B7DD-24D369CBD5D6}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_combo" ID="{0FB746E7-F1B5-5DDF-865D-30CC739804AF}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_cry" ID="{21A27EDE-E188-5724-9EE6-98BB1D20E83C}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_evolution" ID="{0AD0E99F-814B-5DDD-94FA-C4F961AF7C11}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_guard" ID="{689DDDE3-187C-579A-A819-5166F9FC62E1}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_heavy" ID="{937CE766-CDB5-5AD0-940C-79E4C7FAEB6D}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_heavy_2" ID="{4E5954D2-EDEA-584C-BFBD-22E0E9D4E0AA}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_heavy_3" ID="{6CD9D5F7-8F41-5441-B097-FA7AFC7BC581}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_hit" ID="{7097F9DF-FC63-5BE0-9BDB-E1BFFC672DA9}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_hit_2" ID="{09C3E536-B96B-5850-9176-7BC8D3EB9FD5}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_hit_3" ID="{CE4FD477-6E8A-5072-A110-161E8B78B330}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_horn" ID="{E645C515-5A50-5545-AD14-99B93FE7EBDC}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_horn_2" ID="{F71E73C8-3072-5CA7-976C-02D701F1B7A7}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_horn_3" ID="{DA51E34A-072B-5230-8565-4ABD59050F5D}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_status" ID="{654763B6-3AFE-5F55-BBDA-F6CD216B4EB5}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_submit" ID="{3D5F5A5C-3B5B-507D-8D87-7539AEECE635}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_tail" ID="{53B62054-2144-5083-8B59-62E0A4C83E97}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_tail_2" ID="{5DF3B019-2D03-5C80-9C52-89B0376EAE2A}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_tail_3" ID="{3692BCA5-CF9C-5EEF-9A7E-3DE18F1A0D47}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+						<ObjectRef Name="Play_ultimate" ID="{DBEA72B8-2FDB-501C-8F9B-EB574BE38677}" WorkUnitID="{19568676-F3A1-4798-9D2B-76B56305A8ED}" Origin="Manual" Filter="7" />
+					</ObjectInclusionList>
+					<ObjectExclusionList />
+					<GameSyncExclusionList />
+				</SoundBank>
+			</ChildrenList>
+		</WorkUnit>
+	</SoundBanks>
+</WwiseDocument>

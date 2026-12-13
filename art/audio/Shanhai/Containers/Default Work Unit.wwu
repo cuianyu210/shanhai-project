@@ -1,0 +1,536 @@
+<?xml version='1.0' encoding='utf-8'?>
+<WwiseDocument Type="WorkUnit" ID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" SchemaVersion="139">
+	<Containers>
+		<WorkUnit Name="Default Work Unit" ID="{6E823B02-5142-486D-87DA-5346FE42AAA3}" PersistMode="Standalone">
+			<ChildrenList>
+				<Sound Name="Tanggu" ID="{3842C966-D10E-5459-B699-F5AB3A82A2AC}" ShortID="207125010">
+					<PropertyList>
+						<Property Name="IsLoopingEnabled" Type="bool" Value="True" />
+						<Property Name="IsLoopingInfinite" Type="bool" Value="True" />
+					</PropertyList>
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Music" ID="{329EC9AB-4EF3-5DFC-872B-37B826A2292E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="Tanggu" ID="{FD11C0EB-0CA0-5474-B8B5-C1BADF9DC558}">
+							<Language>SFX</Language>
+							<AudioFile>Tanggu.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="411562253" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="Tanggu" ID="{FD11C0EB-0CA0-5474-B8B5-C1BADF9DC558}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="cancel" ID="{6974F903-1A7E-5F22-8815-B8DCCFF56DAA}" ShortID="249085083">
+					<PropertyList>
+						<Property Name="Volume" Type="Real64">
+							<ValueList>
+								<Value>-3</Value>
+							</ValueList>
+						</Property>
+					</PropertyList>
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="UI" ID="{7CDA7203-7B5F-546D-9F03-9966CC3E9368}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="cancel" ID="{B587B9DB-F32F-5AAC-AA33-EB8BF8417C74}">
+							<Language>SFX</Language>
+							<AudioFile>cancel.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="101158792" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="cancel" ID="{B587B9DB-F32F-5AAC-AA33-EB8BF8417C74}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="charge" ID="{2209A87C-2A71-5A7D-8372-4E48F482B42D}" ShortID="259874269">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="charge" ID="{A4FA84AE-DB4E-5206-B242-69C98456B245}">
+							<Language>SFX</Language>
+							<AudioFile>charge.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="91942594" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="charge" ID="{A4FA84AE-DB4E-5206-B242-69C98456B245}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="combo" ID="{F8BD781D-3068-53DF-9AFA-AE51D6878608}" ShortID="217398195">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="combo" ID="{448F88BE-1161-52AD-B187-3E3A6FBA9F9F}">
+							<Language>SFX</Language>
+							<AudioFile>combo.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="68763195" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="combo" ID="{448F88BE-1161-52AD-B187-3E3A6FBA9F9F}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="cry" ID="{B70F63FD-E190-50EF-91C1-FC0D34814E11}" ShortID="188422272">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="cry" ID="{2107A4FC-8BB1-5212-A54A-7F7442932184}">
+							<Language>SFX</Language>
+							<AudioFile>cry.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="8384999" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="cry" ID="{2107A4FC-8BB1-5212-A54A-7F7442932184}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="evolution" ID="{C8574DD4-10E1-5ABC-BBCC-06581A99FFD5}" ShortID="454272951">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="evolution" ID="{6BBC7B2A-C3DA-56ED-9F74-0935DB01F850}">
+							<Language>SFX</Language>
+							<AudioFile>evolution.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="635128966" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="evolution" ID="{6BBC7B2A-C3DA-56ED-9F74-0935DB01F850}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="guard" ID="{B91A41AC-1413-59E0-8A6A-54B4D0DCA6DD}" ShortID="316611125">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="guard" ID="{C669583F-E5D8-5897-A809-D1B423708F77}">
+							<Language>SFX</Language>
+							<AudioFile>guard.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="440082365" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="guard" ID="{C669583F-E5D8-5897-A809-D1B423708F77}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="heavy" ID="{13FE0D11-CA3A-5F49-A36F-7FE2F153B717}" ShortID="826921896">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="heavy" ID="{AF9743B5-04A0-5BC0-A81B-CF7AA134F59E}">
+							<Language>SFX</Language>
+							<AudioFile>heavy.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="46194992" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="heavy" ID="{AF9743B5-04A0-5BC0-A81B-CF7AA134F59E}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="heavy_2" ID="{BC3E1CD6-38C1-5107-8533-76743DC96B8C}" ShortID="745725828">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="heavy_2" ID="{58201BFB-65EA-5BA5-AF91-B4407ADC050F}">
+							<Language>SFX</Language>
+							<AudioFile>heavy_2.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="499520182" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="heavy_2" ID="{58201BFB-65EA-5BA5-AF91-B4407ADC050F}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="heavy_3" ID="{1DD717C5-A2F5-582B-BCCA-A5ECB901FA20}" ShortID="170384662">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="heavy_3" ID="{CD193CC0-DD04-5ABE-A4C8-31EB3DBCDA66}">
+							<Language>SFX</Language>
+							<AudioFile>heavy_3.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="404010020" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="heavy_3" ID="{CD193CC0-DD04-5ABE-A4C8-31EB3DBCDA66}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="hit" ID="{69C22E7D-2A34-5411-9DFF-E180222D6096}" ShortID="803768250">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="hit" ID="{C63876D6-91A4-57AD-AD85-67C9EB331177}">
+							<Language>SFX</Language>
+							<AudioFile>hit.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="259203617" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="hit" ID="{C63876D6-91A4-57AD-AD85-67C9EB331177}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="hit_2" ID="{A9A08350-CC25-57AA-8108-B878E7CB5B0E}" ShortID="676565880">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="hit_2" ID="{75726461-72BE-59D7-8D04-34A1EBD2A98E}">
+							<Language>SFX</Language>
+							<AudioFile>hit_2.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="808425728" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="hit_2" ID="{75726461-72BE-59D7-8D04-34A1EBD2A98E}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="hit_3" ID="{C86C6814-2508-53AD-81B8-9A4696597844}" ShortID="235319778">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="hit_3" ID="{90B5CBA3-FA56-51B8-B13F-1B211EEB3E7E}">
+							<Language>SFX</Language>
+							<AudioFile>hit_3.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="367703658" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="hit_3" ID="{90B5CBA3-FA56-51B8-B13F-1B211EEB3E7E}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="horn" ID="{A06E4C97-5ADE-59C4-8074-559336106A4D}" ShortID="766472088">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="horn" ID="{2A982291-27FA-5B95-8749-F6E95640F01E}">
+							<Language>SFX</Language>
+							<AudioFile>horn.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="298575067" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="horn" ID="{2A982291-27FA-5B95-8749-F6E95640F01E}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="horn_2" ID="{C9D70864-732E-58B0-B355-E34BBB141F21}" ShortID="548218311">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="horn_2" ID="{49270037-F411-5129-B564-EAE196AF5529}">
+							<Language>SFX</Language>
+							<AudioFile>horn_2.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="855125980" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="horn_2" ID="{49270037-F411-5129-B564-EAE196AF5529}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="horn_3" ID="{6CC8F150-F7B6-5C3E-8902-FF0FED2BF947}" ShortID="643703633">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="horn_3" ID="{6B3B2553-34DF-5919-AA26-78EC1C5E552C}">
+							<Language>SFX</Language>
+							<AudioFile>horn_3.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="530196558" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="horn_3" ID="{6B3B2553-34DF-5919-AA26-78EC1C5E552C}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="status" ID="{1631FF1F-C773-5974-873D-0AD1781E4DC5}" ShortID="663487989">
+					<PropertyList>
+						<Property Name="Volume" Type="Real64">
+							<ValueList>
+								<Value>-3</Value>
+							</ValueList>
+						</Property>
+					</PropertyList>
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="UI" ID="{7CDA7203-7B5F-546D-9F03-9966CC3E9368}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="status" ID="{A9E28392-046A-5322-88E0-220B892BF477}">
+							<Language>SFX</Language>
+							<AudioFile>status.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="722546666" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="status" ID="{A9E28392-046A-5322-88E0-220B892BF477}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="submit" ID="{805659A9-7A61-58C8-87F4-0B258F9DD0BF}" ShortID="553731244">
+					<PropertyList>
+						<Property Name="Volume" Type="Real64">
+							<ValueList>
+								<Value>-3</Value>
+							</ValueList>
+						</Property>
+					</PropertyList>
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="UI" ID="{7CDA7203-7B5F-546D-9F03-9966CC3E9368}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="submit" ID="{8BF9D626-EC37-5B3E-B116-F74DB7F07D64}">
+							<Language>SFX</Language>
+							<AudioFile>submit.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="64432055" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="submit" ID="{8BF9D626-EC37-5B3E-B116-F74DB7F07D64}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="tail" ID="{84D6BDD6-FB2A-56BA-B798-D114860BBD0F}" ShortID="782332685">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="tail" ID="{4104567D-6EF3-5846-87E4-2059A0C51F71}">
+							<Language>SFX</Language>
+							<AudioFile>tail.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="285057602" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="tail" ID="{4104567D-6EF3-5846-87E4-2059A0C51F71}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="tail_2" ID="{291C4ACF-E303-598D-92AD-0BA7C704FD84}" ShortID="593482936">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="tail_2" ID="{0F606B0E-370D-5BF9-B719-6C3152146514}">
+							<Language>SFX</Language>
+							<AudioFile>tail_2.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="656761003" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="tail_2" ID="{0F606B0E-370D-5BF9-B719-6C3152146514}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="tail_3" ID="{FDB01A81-936B-512A-B6DF-341F9624402A}" ShortID="307954722">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="tail_3" ID="{B13DB564-5CBE-51D6-AFD5-ADE96FB2DB02}">
+							<Language>SFX</Language>
+							<AudioFile>tail_3.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="444426045" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="tail_3" ID="{B13DB564-5CBE-51D6-AFD5-ADE96FB2DB02}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+				<Sound Name="ultimate" ID="{4F8C3D9B-D602-5256-9E9F-67367B6A0516}" ShortID="266077939">
+					<PropertyList />
+					<ReferenceList>
+						<Reference Name="OutputBus" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="SFX" ID="{AA58FE03-CE75-593A-87E5-C85BFD2EBD2E}" WorkUnitID="{B966D338-E235-4AE6-9251-E08F54EEA76C}" />
+						</Reference>
+						<Reference Name="Conversion" CompanyID="4095" PluginID="65535" PluginType="15">
+							<ObjectRef Name="Default Conversion Settings" ID="{6D1B890C-9826-4384-BF07-C15223E9FB56}" WorkUnitID="{00686ED9-C6F3-4974-B1C5-0AF831A7C84A}" />
+						</Reference>
+					</ReferenceList>
+					<ChildrenList>
+						<AudioFileSource Name="ultimate" ID="{381F0630-5757-579C-963A-97B6BA4B7982}">
+							<Language>SFX</Language>
+							<AudioFile>ultimate.wav</AudioFile>
+							<MediaIDList>
+								<MediaID ID="521583469" />
+							</MediaIDList>
+						</AudioFileSource>
+					</ChildrenList>
+					<ActiveSourceList>
+						<ActiveSource Name="ultimate" ID="{381F0630-5757-579C-963A-97B6BA4B7982}" Platform="Linked" />
+					</ActiveSourceList>
+				</Sound>
+			</ChildrenList>
+		</WorkUnit>
+	</Containers>
+</WwiseDocument>

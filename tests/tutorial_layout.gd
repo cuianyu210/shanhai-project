@@ -81,12 +81,9 @@ func finish_action():
 
 func verify():
     var music=stage.get_node("BattleMusic")
-    assert(music.stream!=null and music.playing,"Battle music must start with the tutorial")
-    var music_stream=music.stream
-    assert(music_stream.loop and music_stream.get_length()>90.)
-    for cue in ["hit","heavy","tail","horn"]:
-        for suffix in ["","_2","_3"]:
-            assert(load("res://audio/feedback/"+cue+suffix+".wav").get_length()>0.1)
+    var ak=Engine.get_singleton("Wwise")
+    var track=music.get_meta("playing_id")
+    assert(track>0 and music.get_meta("event")=="Play_Tanggu")
     var last_hp=180
     for step in range(12):
         main.test_advance(0.1)
@@ -111,11 +108,11 @@ func verify():
     main.test_advance(1.7)
     await settle()
     await capture("continuous_transition")
-    var music_cursor=music.get_playback_position()
+    var music_cursor=ak.get_source_play_position(track,false)
     main.test_advance(0.5)
     await settle()
-    assert(music.get_playback_position()>=music_cursor,"Tutorial transition restarted music")
-    assert(music.playing and music.stream==music_stream,"Tutorial transition must preserve music")
+    assert(ak.get_source_play_position(track,false)>music_cursor,"Tutorial transition restarted music")
+    assert(music.get_meta("playing_id")==track,"Tutorial transition must preserve music")
     var formal=main.test_snapshot()
     assert(formal.tutorial==-1 and formal.turn==1)
     assert(formal.hp==60 and formal.boss_hp==320 and formal.spirit==3)
@@ -125,7 +122,7 @@ func verify():
     assert(not stage.get_node("TutorialDragPath").visible)
     assert(ui_state().ending==null)
     for i in range(12):
-        assert(stage.get_node("FeedbackVoice"+str(i)).stream==null,"Tutorial audio must be released before formal combat")
+        assert(stage.get_node("FeedbackVoice"+str(i)).get_meta("playing_id")==0,"Tutorial audio must be released before formal combat")
     check_layout()
     await capture("continuous_formal")
     # Esc goes through the real Godot input dispatch. Release/repeat must not toggle.
@@ -146,29 +143,28 @@ func verify():
     var bgm=panel.find_child("MusicVolume",true,false)
     var effects=panel.find_child("EffectsVolume",true,false)
     assert(bgm is HSlider and effects is HSlider,"Separate volume sliders required")
-    var mb=AudioServer.get_bus_index("Music")
-    var sb=AudioServer.get_bus_index("SFX")
-    var ui=AudioServer.get_bus_index("UI")
+    var sfx=stage.get_node("FeedbackVoice3")
+    var ui=stage.get_node("FeedbackVoice0")
     assert(bgm.value==60 and effects.value==60)
-    var music_db=AudioServer.get_bus_volume_db(mb)
+    var initial_gain=music.get_meta("gain")
+    var fx_gain=sfx.get_meta("gain")
     effects.value=23
-    assert(AudioServer.get_bus_volume_db(sb)<music_db)
-    assert(AudioServer.get_bus_volume_db(sb)==AudioServer.get_bus_volume_db(ui))
-    assert(AudioServer.get_bus_volume_db(mb)==music_db)
+    assert(is_equal_approx(sfx.get_meta("gain"),fx_gain*23/60))
+    assert(sfx.get_meta("gain")==ui.get_meta("gain"))
+    assert(music.get_meta("gain")==initial_gain)
     assert(panel.find_child("EffectsPercent",true,false).text=="23%")
     bgm.value=0
-    assert(AudioServer.is_bus_mute(mb) and not AudioServer.is_bus_mute(sb))
-    assert(music.playing,"Muted music must retain playback")
-    var muted_cursor=music.get_playback_position()
+    assert(music.get_meta("gain")==0 and sfx.get_meta("gain")>0)
+    var muted_cursor=ak.get_source_play_position(track,false)
     await create_timer(0.15).timeout
-    assert(music.get_playback_position()>muted_cursor,"Mute must preserve advancing playback")
+    assert(ak.get_source_play_position(track,false)>muted_cursor,"Mute must preserve advancing playback")
     bgm.value=87
     effects.value=0
-    assert(AudioServer.is_bus_mute(sb) and AudioServer.is_bus_mute(ui))
-    assert(not AudioServer.is_bus_mute(mb) and AudioServer.get_bus_volume_db(mb)>music_db)
+    assert(sfx.get_meta("gain")==0 and ui.get_meta("gain")==0)
+    assert(music.get_meta("gain")>initial_gain and music.get_meta("playing_id")==track)
     assert(panel.find_child("MusicPercent",true,false).text=="87%")
     effects.value=100
-    assert(not AudioServer.is_bus_mute(sb) and not AudioServer.is_bus_mute(ui))
+    assert(sfx.get_meta("gain")>fx_gain and ui.get_meta("gain")>fx_gain)
     assert(main.test_snapshot()==before,"Settings mutate combat")
     check_layout()
     await capture("settings")

@@ -21,3 +21,10 @@
 *.py[cod]
 /*forai/
 /card_game_core.zip
+
+# Local Wwise authoring copies, editor cache and SDK debug/link artifacts.
+/art/audio/Shanhai/Originals/SFX/*.wav
+/Wwise/resources/WwiseProjectData.tres
+/addons/Wwise/
+/Wwise/GeneratedSoundBanks/Windows/*.txt
+/art/audio/Shanhai/.p4ignore

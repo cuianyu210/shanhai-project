@@ -1,4 +1,5 @@
 mod actor_view;
+mod advisor;
 mod battle_effects;
 mod card_grid;
 mod energy_ui;
@@ -45,6 +46,7 @@ struct ShanhaiProject {
     view: Option<presentation::BattleView>,
     log: Option<DiagnosticLog>,
     engine_log: Option<Gd<Logger>>,
+    advisor: Option<advisor::AdvisorFeed>,
     monitor_seconds: f64,
     monitor_frames: u32,
     max_frame_seconds: f64,
@@ -77,6 +79,7 @@ impl INode2D for ShanhaiProject {
             view: None,
             log: None,
             engine_log: None,
+            advisor: None,
             monitor_seconds: 0.0,
             monitor_frames: 0,
             max_frame_seconds: 0.0,
@@ -160,6 +163,7 @@ impl INode2D for ShanhaiProject {
             );
         }
         godot_print!("SHANHAI_DEMO_READY cards=20 input=mouse state=battle");
+        self.advisor = advisor::AdvisorFeed::start();
     }
 
     fn process(&mut self, delta: f64) {
@@ -179,6 +183,9 @@ impl INode2D for ShanhaiProject {
                 view.reset_feedback();
             }
             view.update(&mut self.battle, delta as f32);
+            if let Some(feed) = &self.advisor {
+                feed.publish(&self.battle, view);
+            }
         }
         self.max_update_ms = self
             .max_update_ms
@@ -258,6 +265,7 @@ impl INode2D for ShanhaiProject {
         }
     }
     fn exit_tree(&mut self) {
+        self.advisor = None;
         if let Some(mut view) = self.view.take() {
             // Shutdown must not restart idle animations or schedule fresh UI work.
             view.stop_feedback();

@@ -22,11 +22,10 @@ func verify():
     for _i in range(3): await process_frame
     var stage=main.get_node("StageLayer/CombatRoom/CombatSceneContainer")
     var music=stage.get_node("BattleMusic")
-    assert(music.playing and music.stream.loop)
-    assert(music.stream.resource_path=="res://audio/music/tanggu_wind.ogg", "Expected the selected dizi score")
-    print("MUSIC_ARRANGEMENT ",music.stream.resource_path)
-    assert(is_equal_approx(music.stream.loop_offset, 11.52))
-    assert(music.get_playback_position()<music.stream.loop_offset, "Startup must play the intro")
+    var ak=Engine.get_singleton("Wwise")
+    assert(ak.is_initialized() and music.get_meta("event")=="Play_Tanggu")
+    var track=music.get_meta("playing_id")
+    assert(track>0 and ak.get_source_play_position(track,false)<11520, "Startup must play the intro")
     var catalog=JSON.parse_string(FileAccess.get_file_as_string("res://content/opening.json"))
     var encounter=catalog.encounters.filter(func(e):return e.id=="opening.duel")[0]
     var enemy_stage=catalog.stages.filter(func(s):return s.id==encounter.enemy_stage)[0]
@@ -63,19 +62,32 @@ func verify():
     assert(not main.get_node("StageLayer/CombatRoom/CombatSceneContainer/DebugPlayArea").visible)
     assert(main.get_node("StageLayer/CombatRoom/CombatSceneContainer/zheng/Animator").is_playing())
     assert(main.get_node("StageLayer/CombatRoom/CombatSceneContainer/jinwu/Animator").is_playing())
-    var loop_start=music.stream.loop_offset
-    music.seek(music.stream.get_length()-0.12)
-    var wrapped=false
-    for _frame in range(60):
-        await create_timer(0.01).timeout
-        var cursor=music.get_playback_position()
-        if cursor>=loop_start-0.05 and cursor<loop_start+0.75:
-            wrapped=true
-            break
-    assert(music.playing and wrapped, "EOF must return to the theme and skip the one-time intro")
-    print("PRODUCTION_SMOKE_PASS no_test_controls=true music_intro_once=true")
+    if DisplayServer.get_name()=="headless":
+        var emitter=stage.get_node("FeedbackVoice3")
+        var events=JSON.parse_string(FileAccess.get_file_as_string(
+            "res://Wwise/GeneratedSoundBanks/Windows/BattleEffects.json")).SoundBanksInfo.SoundBanks[0].Events
+        assert(events.size()>=21)
+        for event in events:
+            var voice=ak.post_event(event.Name,emitter)
+            assert(voice>0,event.Name)
+            for tick in 4: ak.render_audio()
+            assert(ak.get_source_play_position(voice,false)>0,event.Name)
+            ak.stop_all(emitter)
+        var last=ak.get_source_play_position(track,false)
+        var loops=0
+        for tick in 22000:
+            ak.render_audio()
+            var cursor=ak.get_source_play_position(track,false)
+            if cursor<last:
+                assert(last>=119020 and last<119040 and cursor==11520, "Wrong loop boundary")
+                loops+=1
+                if loops==2: break
+            last=cursor
+        assert(loops==2,"Wwise must skip the intro on each loop")
+        print("WWISE_PLAYBACK_PASS effects=",events.size()," loops=",loops)
     main.queue_free()
     await process_frame
-    # Let the audio mixer release stopped streams before tearing down the engine.
-    await create_timer(0.5).timeout
+    for bank in ["BattleMusic.bnk","BattleEffects.bnk"]:
+        assert(ak.load_bank(bank) and ak.unload_bank(bank),"Scene retained "+bank)
+    print("PRODUCTION_SMOKE_PASS no_test_controls=true")
     quit()

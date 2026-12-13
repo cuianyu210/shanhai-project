@@ -49,6 +49,9 @@ pub(crate) struct HandLayout<'a> {
     pub elapsed: f32,
 }
 impl HandUi {
+    pub(crate) fn is_landed(&self, id: u64) -> bool {
+        self.cards.iter().any(|c| c.id == id && c.deal.is_none())
+    }
     pub fn new(anchor: Gd<Control>) -> Self {
         Self {
             anchor,

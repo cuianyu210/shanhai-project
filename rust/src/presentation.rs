@@ -77,6 +77,9 @@ pub struct BattleView {
 }
 
 impl BattleView {
+    pub(crate) fn advisor_card_ready(&self, id: u64) -> bool {
+        self.hand.is_landed(id)
+    }
     fn set_ally_form(&mut self, stage: GrowthStage) {
         if self.actor_stage == stage {
             return;
@@ -196,6 +199,17 @@ impl BattleView {
         };
         let content_ally_scene = ally.root.get_scene_file_path().to_string();
         let content_enemy_scene = boss.root.get_scene_file_path().to_string();
+        for actor in [&ally, &boss] {
+            if let Some(texture) = actor.sprite.get_texture() {
+                godot_print!(
+                    "SHANHAI_ACTOR scene={} texture={} grid={}x{}",
+                    actor.root.get_scene_file_path(),
+                    texture.get_path(),
+                    actor.sprite.get_hframes(),
+                    actor.sprite.get_vframes()
+                );
+            }
+        }
         let ally_ui = UnitUi::new(&mut stage, Vector2::new(350.0, 386.0), true);
         let boss_ui = UnitUi::new(&mut stage, Vector2::new(990.0, 330.0), false);
         let mut front = Node2D::new_alloc();
@@ -1649,7 +1663,7 @@ impl BattleView {
         self.settings.set_percent(channel, percent);
     }
     pub fn stop_feedback(&mut self) {
-        self.audio.finish();
+        self.audio.shutdown();
         self.ally.player.stop();
         self.boss.player.stop();
     }

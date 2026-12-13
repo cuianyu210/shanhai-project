@@ -1,0 +1,46 @@
+{
+ "SoundBanksInfo": {
+  "Platform": "Windows",
+  "BasePlatform": "Windows",
+  "SchemaVersion": "16",
+  "SoundBankVersion": "176",
+  "SoundBanks": [
+   {
+    "Id": "762511844",
+    "Type": "User",
+    "GUID": "{BFD55E8D-A440-5220-AC21-E0109B5E7462}",
+    "Language": "SFX",
+    "Hash": "{4175213C-4ACB-0945-9CF4-61B6912F4B53}",
+    "ObjectPath": "\\SoundBanks\\Default Work Unit\\BattleMusic",
+    "ShortName": "BattleMusic",
+    "Path": "BattleMusic.bnk",
+    "Media": [
+     {
+      "Id": "411562253",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Tanggu.wav",
+      "CachePath": "AA/{AA94B5C6-2920-90A6-2E26-71616A677277}.wem"
+     }
+    ],
+    "Events": [
+     {
+      "Id": "872125354",
+      "Name": "Play_Tanggu",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Tanggu",
+      "GUID": "{5B6064FB-0142-5DA4-AFFD-08743CCB9C5A}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "411562253"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "FileHash": "{786596B8-188F-B36E-CBCB-94A16CC80B06}"
+ }
+}
