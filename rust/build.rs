@@ -24,6 +24,16 @@ fn visit(path: &Path, hash: &mut u64) {
     }
 }
 fn main() {
+    println!("cargo:rustc-check-cfg=cfg(packed_catalog)");
+    println!("cargo:rerun-if-env-changed=SHANHAI_PACKED_CATALOG_SHA256");
+    if let Ok(digest) = std::env::var("SHANHAI_PACKED_CATALOG_SHA256") {
+        assert!(digest.len() == 64 && digest.bytes().all(|b| b.is_ascii_hexdigit()));
+        println!("cargo:rustc-cfg=packed_catalog");
+        println!(
+            "cargo:rustc-env=PACKED_CATALOG_SHA256={}",
+            digest.to_lowercase()
+        );
+    }
     let mut hash = 0xcbf29ce484222325u64;
     for path in [
         "src",

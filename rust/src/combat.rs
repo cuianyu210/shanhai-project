@@ -1,3 +1,4 @@
+mod integrity;
 pub use crate::cards::Target;
 use crate::cards::{
     CardDefinition, CardKind, GrowthStage, SeededRng, shuffle, starter_card_definitions,
@@ -107,7 +108,7 @@ pub enum ActionSource {
     Combo(ComboId),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Hash, Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub enum BattleResult {
     InProgress,
     Victory,
@@ -116,6 +117,7 @@ pub enum BattleResult {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub enum CombatError {
+    IntegrityMismatch,
     BattleFinished,
     CardNotInHand(u64),
     InsufficientSpirit,
@@ -128,7 +130,7 @@ pub enum CombatError {
     NoChoiceTarget,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize)]
+#[derive(Hash, Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize)]
 pub struct StatusSnapshot {
     pub invulnerable: bool,
     pub hunt: u8,
@@ -139,7 +141,7 @@ pub struct StatusSnapshot {
     pub retain: u8,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize)]
+#[derive(Hash, Clone, Debug, Default, PartialEq, Eq, serde::Serialize)]
 pub struct CardZonesSnapshot {
     pub draw_pile: Vec<u64>,
     pub hand: Vec<u64>,
@@ -149,7 +151,7 @@ pub struct CardZonesSnapshot {
     pub revealed: Vec<u64>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Hash, Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct CombatantSnapshot {
     pub health: i32,
     pub max_health: i32,
@@ -159,14 +161,14 @@ pub struct CombatantSnapshot {
     pub status: StatusSnapshot,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Hash, Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub enum BossPhase {
     Nesting,
     BorrowingLight,
     ScorchingSun,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Hash, Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub enum BossMove {
     ScorchPounce,
     DazzlingCry,
@@ -214,7 +216,7 @@ impl BossMove {
         }
     }
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Hash, Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct BossSnapshot {
     pub health: i32,
     pub max_health: i32,
@@ -226,12 +228,12 @@ pub struct BossSnapshot {
     pub action_counter: i32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Hash, Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub enum ChoiceKind {
     Scry,
     ExhaustHand,
 }
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Hash, Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct PendingChoice {
     pub id: u64,
     pub kind: ChoiceKind,
@@ -323,7 +325,7 @@ struct ActiveAction {
     hits: u8,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Hash, Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 enum QueuedEvent {
     Card(u64),
     BossAction,
@@ -365,12 +367,14 @@ pub struct DemoCombat {
     pending_choice: Option<PendingChoice>,
     pub(crate) duel: Option<Box<crate::duel::DuelCombat>>,
     runtime_tutorial: bool,
+    integrity: Option<integrity::Guard>,
 }
 
 impl DemoCombat {
     pub fn new_runtime_tutorial(seed: u64) -> Self {
         let mut b = Self::new_tutorial(seed);
         b.runtime_tutorial = true;
+        b.protect_live_state();
         b
     }
     pub fn new_opening(seed: u64) -> Self {
@@ -383,6 +387,7 @@ impl DemoCombat {
             )
             .expect("validated opening"),
         ));
+        b.protect_live_state();
         b
     }
     pub fn new(seed: u64) -> Self {
@@ -533,6 +538,7 @@ impl DemoCombat {
             pending_choice: None,
             duel: None,
             runtime_tutorial: false,
+            integrity: None,
         }
     }
 
@@ -901,6 +907,10 @@ impl DemoCombat {
         self.ally.spirit.saturating_sub(self.reserved_energy())
     }
     pub fn set_combo_unlocked(&mut self, unlocked: bool) {
+        let _ = self.checked_update(|battle| battle.apply_set_combo_unlocked(unlocked));
+    }
+
+    fn apply_set_combo_unlocked(&mut self, unlocked: bool) {
         if let Some(b) = &mut self.duel {
             for key in b.stage().combos.clone() {
                 b.set_recipe_unlocked(&key, unlocked);
@@ -910,6 +920,10 @@ impl DemoCombat {
         self.combo.set_all_unlocked(unlocked);
     }
     pub fn set_recipe_unlocked(&mut self, id: ComboId, unlocked: bool) {
+        let _ = self.checked_update(|battle| battle.apply_set_recipe_unlocked(id, unlocked));
+    }
+
+    fn apply_set_recipe_unlocked(&mut self, id: ComboId, unlocked: bool) {
         if let Some(b) = &mut self.duel {
             b.set_recipe_unlocked(&legacy_recipe_id(&b.stage().id, id), unlocked);
             return;
@@ -971,6 +985,10 @@ impl DemoCombat {
     }
 
     pub fn submit_card(&mut self, card_id: u64, target: Target) -> Result<(), CombatError> {
+        self.checked_update(|battle| battle.apply_submit_card(card_id, target))?
+    }
+
+    fn apply_submit_card(&mut self, card_id: u64, target: Target) -> Result<(), CombatError> {
         if let Some(b) = &mut self.duel {
             let before = self.diagnostics.as_ref().map(|_| b.snapshot());
             let expected = b.card(card_id).map(|c| match c.target.as_str() {
@@ -1058,6 +1076,10 @@ impl DemoCombat {
     }
 
     pub fn advance_time(&mut self, delta_seconds: f32) -> Result<(), CombatError> {
+        self.checked_update(|battle| battle.apply_advance_time(delta_seconds))?
+    }
+
+    fn apply_advance_time(&mut self, delta_seconds: f32) -> Result<(), CombatError> {
         if let Some(b) = &mut self.duel {
             let before = self.diagnostics.as_ref().map(|_| b.snapshot());
             let offset = b.pending_events().len();
@@ -1255,6 +1277,10 @@ impl DemoCombat {
     }
 
     pub fn end_turn(&mut self, turn_id: u32) -> Result<(), CombatError> {
+        self.checked_update(|battle| battle.apply_end_turn(turn_id))?
+    }
+
+    fn apply_end_turn(&mut self, turn_id: u32) -> Result<(), CombatError> {
         if let Some(b) = &mut self.duel {
             let before = self.diagnostics.as_ref().map(|_| b.snapshot());
             let result = b.end_turn(turn_id);
@@ -1801,6 +1827,10 @@ impl DemoCombat {
         );
     }
     pub fn choose_card(&mut self, request: u64, selected: u64) -> Result<(), CombatError> {
+        self.checked_update(|battle| battle.apply_choose_card(request, selected))?
+    }
+
+    fn apply_choose_card(&mut self, request: u64, selected: u64) -> Result<(), CombatError> {
         if let Some(b) = &mut self.duel {
             let before = self.diagnostics.as_ref().map(|_| b.snapshot());
             let result = b.choose(request, selected);

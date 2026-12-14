@@ -31,7 +31,7 @@ pub struct DuelSnapshot {
     pub evolution_remaining: f32,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Hash, Clone, Debug)]
 enum Request {
     Card(u64),
     Combo(usize),
@@ -1339,6 +1339,71 @@ impl DuelCombat {
             }
         }
     }
+    pub(crate) fn hash_live_state(&self, h: &mut impl std::hash::Hasher) {
+        use std::hash::Hash;
+        self.stage.hash(h);
+        self.ally.hash(h);
+        self.enemy.hash(h);
+        self.cards.hash(h);
+        self.zones.hash(h);
+        self.rng.hash(h);
+        self.serial.hash(h);
+        self.queue.hash(h);
+        self.counter.hash(h);
+        self.turn.hash(h);
+        self.choice.hash(h);
+        self.choice_serial.hash(h);
+        self.resolving_card.hash(h);
+        self.combo_stack.hash(h);
+        self.used_combos.hash(h);
+        self.locked_combos.hash(h);
+        self.last_combo_time.map(f64::to_bits).hash(h);
+        self.clock.to_bits().hash(h);
+        self.submissions.len().hash(h);
+        for (id, submitted) in &self.submissions {
+            (id, submitted.to_bits()).hash(h);
+        }
+        self.combo_modifier.hash(h);
+        self.active
+            .as_ref()
+            .map(|a| {
+                (
+                    &a.request,
+                    a.age.to_bits(),
+                    a.duration.to_bits(),
+                    a.cursor,
+                    a.segment,
+                    a.modifier,
+                )
+            })
+            .hash(h);
+        if let Some(active) = &self.active {
+            active.effects.len().hash(h);
+            for cue in &active.effects {
+                (cue.at.to_bits(), &cue.effect).hash(h);
+            }
+            active.segments.len().hash(h);
+            for &(at, index) in &active.segments {
+                (at.to_bits(), index).hash(h);
+            }
+        }
+        self.intent.hash(h);
+        self.last_intent.hash(h);
+        self.since_ultimate.hash(h);
+        self.enemy_queued.hash(h);
+        self.acting_enemy.hash(h);
+        self.result.hash(h);
+        self.tick.hash(h);
+        self.closing
+            .as_ref()
+            .map(|c| (c.victory, c.age.to_bits(), c.phase as u8))
+            .hash(h);
+        self.evolution_used.hash(h);
+        self.evolution_pending.hash(h);
+        self.evolution_remaining.to_bits().hash(h);
+        self.protected_until.hash(h);
+    }
+
     pub fn violations(&self) -> Vec<String> {
         let ids: Vec<_> = self
             .zones
@@ -1375,4 +1440,24 @@ fn apply_status(s: &mut StatusSnapshot, kind: StatusKind, amount: u8) {
         }
     };
     *value = value.saturating_add(amount);
+}
+
+#[cfg(test)]
+#[test]
+fn integrity_checks_duel_resources_and_modifiers() {
+    use crate::combat::DemoCombat;
+    let original = DemoCombat::new_opening(42);
+    let edits: [fn(&mut DuelCombat); 6] = [
+        |d| d.ally.health -= 1,
+        |d| d.ally.spirit += 1,
+        |d| d.ally.guard += 1,
+        |d| d.enemy.health -= 1,
+        |d| d.counter += 1,
+        |d| d.zones.hand.swap(0, 1),
+    ];
+    for edit in edits {
+        let mut b = original.clone();
+        edit(b.duel.as_mut().unwrap());
+        assert_eq!(b.advance_time(0.01), Err(CombatError::IntegrityMismatch));
+    }
 }

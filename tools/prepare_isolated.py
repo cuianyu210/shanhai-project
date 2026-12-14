@@ -15,6 +15,8 @@ if destination.exists():
     raise SystemExit("Destination must not already exist.")
 def ignore(directory,names):
     path = Path(directory).relative_to(source).as_posix()
+    if path == 'tools/Shanhai.Advisor':
+        return [name for name in names if name in ('bin', 'obj')]
     if path == 'art/audio/Shanhai':
         return [name for name in names if name in ('.cache', 'Originals') or name.endswith(('.wsettings','.validationcache'))]
     if path == 'addons/Wwise/native/lib':

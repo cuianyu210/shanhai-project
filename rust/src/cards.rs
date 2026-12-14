@@ -12,7 +12,7 @@ pub enum GrowthStage {
     Two,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+#[derive(Hash, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
 #[repr(u8)]
 pub enum CardKind {
     RedClaw = 0,
@@ -429,7 +429,7 @@ pub const fn starter_card_definitions() -> [CardDefinition; 16] {
     ]
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Hash, Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct CardInstance {
     pub id: u64,
     pub kind: CardKind,
@@ -450,7 +450,7 @@ pub fn starter_card_instances(definitions: &[CardDefinition]) -> Vec<CardInstanc
     instances
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Hash, Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct SeededRng {
     state: u64,
 }

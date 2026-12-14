@@ -10,14 +10,14 @@ pub enum CardCategory {
     Skill,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Hash, Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum EffectTarget {
     Own,
     Enemy,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Hash, Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum StatusKind {
     Hunt,
@@ -28,7 +28,7 @@ pub enum StatusKind {
     NoDraw,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[derive(Hash, Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Effect {
     Damage {
@@ -518,7 +518,53 @@ fn validate_timeline(
 }
 
 static RUNTIME: std::sync::OnceLock<ContentCatalog> = std::sync::OnceLock::new();
+#[cfg(packed_catalog)]
+pub(crate) fn load_game_catalog(text: &str) -> Result<ContentCatalog, ContentError> {
+    // The encrypted release must not embed a second copy of the catalog in the DLL.
+    if godot::classes::FileAccess::get_sha256("res://content/opening.json")
+        != env!("PACKED_CATALOG_SHA256")
+    {
+        return Err(ContentError("opening.json differs from this build".into()));
+    }
+    ContentCatalog::from_json(text)
+}
+
+#[cfg(not(packed_catalog))]
+pub(crate) fn load_game_catalog(text: &str) -> Result<ContentCatalog, ContentError> {
+    load_local_catalog(text, !cfg!(debug_assertions))
+}
+
+#[cfg(not(packed_catalog))]
+fn load_local_catalog(text: &str, require_bundled: bool) -> Result<ContentCatalog, ContentError> {
+    let catalog = ContentCatalog::from_json(text)?;
+    if require_bundled {
+        // Compare the parsed data so JSON formatting and line endings do not matter.
+        let bundled = ContentCatalog::from_json(include_str!("../../content/opening.json"))?;
+        if catalog != bundled {
+            return Err(ContentError("opening.json differs from this build".into()));
+        }
+    }
+    Ok(catalog)
+}
+
+#[cfg(all(test, not(packed_catalog)))]
+#[test]
+fn integrity_rejects_valid_but_changed_release_content() {
+    let mut data = load_local_catalog(include_str!("../../content/opening.json"), true).unwrap();
+    assert!(load_local_catalog(&serde_json::to_string(&data).unwrap(), true).is_ok());
+    data.encounters[0].enemy_health += 1;
+    data.validate().unwrap();
+    let edited = serde_json::to_string(&data).unwrap();
+    assert!(load_local_catalog(&edited, true).is_err());
+    assert!(load_local_catalog(&edited, false).is_ok());
+}
+
 pub fn runtime_catalog() -> &'static ContentCatalog {
+    #[cfg(packed_catalog)]
+    return RUNTIME
+        .get()
+        .expect("install verified PCK content before battle");
+    #[cfg(not(packed_catalog))]
     RUNTIME.get_or_init(|| {
         ContentCatalog::from_json(include_str!("../../content/opening.json"))
             .expect("bundled catalog must validate")

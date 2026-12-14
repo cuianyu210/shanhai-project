@@ -1,7 +1,7 @@
 use crate::cards::{CardKind, GrowthStage};
 pub const COMBO_COUNT: usize = 4;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Hash, Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 #[repr(usize)]
 pub enum ComboId {
     Normal,

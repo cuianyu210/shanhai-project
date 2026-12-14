@@ -12,6 +12,9 @@ use std::{
     time::Duration,
 };
 
+#[cfg(windows)]
+mod peer;
+
 pub(crate) struct AdvisorFeed {
     requested: Arc<AtomicBool>,
     tx: SyncSender<Frame>,
@@ -25,7 +28,10 @@ struct Frame {
 
 impl AdvisorFeed {
     pub fn start() -> Option<Self> {
-        if !cfg!(windows) || std::env::var("SHANHAI_ADVISOR").as_deref() == Ok("0") {
+        if !cfg!(windows)
+            || (!cfg!(debug_assertions) && option_env!("SHANHAI_ADVISOR_SHA256").is_none())
+            || std::env::var("SHANHAI_ADVISOR").as_deref() == Ok("0")
+        {
             return None;
         }
         let (tx, rx) = sync_channel::<Frame>(1);
@@ -35,8 +41,17 @@ impl AdvisorFeed {
             .name("advisor-feed".into())
             .spawn(move || {
                 let mut cached = None;
+                #[cfg(windows)]
+                let mut peer = peer::Verifier::default();
                 loop {
-                    if let Ok(mut pipe) = open_pipe() {
+                    #[cfg(windows)]
+                    let connection = {
+                        peer.expire();
+                        open_pipe().ok().filter(|pipe| peer.accepts(pipe))
+                    };
+                    #[cfg(not(windows))]
+                    let connection = None::<std::fs::File>;
+                    if let Some(mut pipe) = connection {
                         signal.store(true, Ordering::Release);
                         match rx.recv_timeout(Duration::from_millis(500)) {
                             Ok(mut frame) => {
@@ -167,9 +182,4 @@ fn open_pipe() -> std::io::Result<std::fs::File> {
         .write(true)
         .security_qos_flags(SECURITY_IDENTIFICATION)
         .open(r"\\.\pipe\Shanhai.Advisor.v1")
-}
-
-#[cfg(not(windows))]
-fn open_pipe() -> std::io::Result<std::fs::File> {
-    Err(std::io::ErrorKind::Unsupported.into())
 }

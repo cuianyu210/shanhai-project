@@ -1,3 +1,4 @@
+﻿#requires -Version 7.2
 param(
     [string]$Destination = 'D:\Games\Shanhai',
     [string]$GodotEngine = 'D:\UECodes\godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe'
@@ -14,6 +15,13 @@ if ($destinationRoot -eq [IO.Path]::GetPathRoot($destinationRoot).TrimEnd('\', '
 }
 if (-not (Test-Path -LiteralPath $GodotEngine -PathType Leaf)) {
     throw "Godot executable not found: $GodotEngine"
+}
+
+$pckRoot = Join-Path $env:LOCALAPPDATA 'ShanhaiProject/PckBuild/4.7.2'
+$keyFile = Join-Path $pckRoot 'pck.dpapi'
+$template = Join-Path $pckRoot 'godot/bin/godot.windows.template_release.x86_64.exe'
+if (!(Test-Path -LiteralPath $template -PathType Leaf) -or !(Test-Path -LiteralPath $keyFile -PathType Leaf)) {
+    throw 'Missing encrypted export template or project key. Run tools/build_pck_template.ps1 first.'
 }
 
 function Assert-GameStopped {
@@ -67,11 +75,12 @@ function Get-InstallPath([string]$RelativeName) {
 }
 
 $savedEnvironment = @{}
-foreach ($name in @('SHANHAI_LOG_DIR', 'SHANHAI_SEED', 'CARGO_TARGET_DIR')) {
+foreach ($name in @('SHANHAI_LOG_DIR', 'SHANHAI_SEED', 'CARGO_TARGET_DIR', 'SHANHAI_ADVISOR_SHA256', 'SHANHAI_ADVISOR', 'SHANHAI_PACKED_CATALOG_SHA256', 'GODOT_SCRIPT_ENCRYPTION_KEY')) {
     $savedEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
 }
 Push-Location $projectRoot
 try {
+    Remove-Item Env:GODOT_SCRIPT_ENCRYPTION_KEY, Env:SHANHAI_PACKED_CATALOG_SHA256 -ErrorAction SilentlyContinue
     $env:SHANHAI_LOG_DIR = Join-Path $logRoot 'diagnostics'
     $env:SHANHAI_SEED = '42'
     # Build into this fresh copy even when the caller uses a shared Cargo target.
@@ -79,8 +88,20 @@ try {
     Invoke-ReleaseCheck 'python' @('tools/prepare_isolated.py', $buildRoot) 'copy.log'
     Set-Location -LiteralPath $buildRoot
     Invoke-ReleaseCheck $GodotEngine @('--version') 'engine-version.log' '4.7.2'
+    # Build the single-file companion once. Godot's export plugin inherits this pin too.
+    $advisorStage = Join-Path $runRoot 'advisor'
+    Invoke-ReleaseCheck 'dotnet' @('publish', 'tools/Shanhai.Advisor', '-c', 'Release', '-r', 'win-x64',
+        '--self-contained', 'true', '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
+        '-p:EnableCompressionInSingleFile=true', '-p:DebugType=None', '-o', $advisorStage, '--nologo') 'advisor-build.log'
+    $assistant = Join-Path $packageRoot '出牌助手.exe'
+    Copy-Item -LiteralPath (Join-Path $advisorStage 'Shanhai.Advisor.exe') -Destination $assistant
+    $check = Start-Process -FilePath $assistant -WindowStyle Hidden -ArgumentList '--self-test' -PassThru -Wait
+    if ($check.ExitCode) { throw 'Advisor self-test failed' }
+    $env:SHANHAI_ADVISOR_SHA256 = (Get-FileHash -LiteralPath $assistant -Algorithm SHA256).Hash
+    $env:SHANHAI_ADVISOR = '1'
     Invoke-ReleaseCheck 'cargo' @('test', '--offline', '--locked', '--manifest-path', 'rust/Cargo.toml') 'rust-tests.log' 'test result: ok'
     Invoke-ReleaseCheck 'cargo' @('build', '--offline', '--locked', '--manifest-path', 'rust/Cargo.toml') 'editor-build.log'
+    $env:SHANHAI_PACKED_CATALOG_SHA256 = (Get-FileHash -LiteralPath 'content/opening.json').Hash
     Invoke-ReleaseCheck 'cargo' @('build', '--offline', '--locked', '--manifest-path', 'rust/Cargo.toml', '--release') 'release-build.log'
     # Batch builds use the checked-in Wwise data. Keep the editor browser's
     # periodic icon refresh out of the dummy renderer during import/export.
@@ -88,7 +109,28 @@ try {
     Invoke-ReleaseCheck $GodotEngine @('--headless', '--path', '.', '--script', 'res://tests/brand_splash.gd', '--max-fps', '60', '--quit-after', '720') 'brand-splash.log' 'BRAND_SPLASH_PASS'
     Invoke-ReleaseCheck $GodotEngine @('--headless', '--path', '.', '--script', 'res://tests/production_smoke.gd', '--quit-after', '300') 'production-contract.log' 'PRODUCTION_SMOKE_PASS'
     $packageExe = Join-Path $packageRoot 'ShanhaiProject.exe'
-    Invoke-ReleaseCheck $GodotEngine @('--headless', '--path', '.', '--fixed-fps', '1000000', '--export-release', 'shanhai-project', $packageExe) 'export.log' 'SHANHAI_EXPORT_RUST release'
+    # Only the isolated project receives a usable release template. Keep editor debug exports unchanged.
+    $presetPath = Join-Path $buildRoot 'export_presets.cfg'
+    $preset = [IO.File]::ReadAllText($presetPath)
+    foreach ($pair in @{
+        'encrypt_pck=false'='encrypt_pck=true'
+        'encrypt_directory=false'='encrypt_directory=true'
+        'encryption_include_filters=""'='encryption_include_filters="*"'
+        'custom_template/release="res://.godot/shanhai-encrypted-release.exe"'=('custom_template/release="' + $template.Replace('\','/') + '"')
+    }.GetEnumerator()) {
+        if (!$preset.Contains($pair.Key)) { throw "Unexpected release preset: $($pair.Key)" }
+        $preset = $preset.Replace($pair.Key, $pair.Value)
+    }
+    [IO.File]::WriteAllText($presetPath, $preset)
+    $key = [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($keyFile), $null, 'CurrentUser')
+    try {
+        if ($key.Length -ne 32) { throw 'Invalid project key length' }
+        $env:GODOT_SCRIPT_ENCRYPTION_KEY = [Convert]::ToHexString($key).ToLowerInvariant()
+        try {
+            Invoke-ReleaseCheck $GodotEngine @('--headless', '--path', '.', '--fixed-fps', '1000000', '--export-release', 'shanhai-project', $packageExe) 'export.log' 'SHANHAI_EXPORT_RUST release'
+        } finally { Remove-Item Env:GODOT_SCRIPT_ENCRYPTION_KEY -ErrorAction SilentlyContinue }
+        & ./tools/verify_pck.ps1 -Game $packageExe -BuildKey $key
+    } finally { [Array]::Clear($key, 0, $key.Length) }
     if (-not (Test-Path -LiteralPath $packageExe -PathType Leaf) -or
         -not (Test-Path -LiteralPath (Join-Path $packageRoot 'shanhai_project.dll') -PathType Leaf)) {
         throw 'Export is missing the executable or the Rust extension.'
@@ -128,6 +170,13 @@ try {
     }
     Write-Output 'PASS exported-startup (production build)'
 
+    $env:SHANHAI_LOG_DIR = Join-Path $logRoot 'advisor-diagnostics'
+    & ./tools/test_advisor_access.ps1 -Game $packageExe -Advisor $assistant
+    if ((Get-FileHash -LiteralPath $assistant).Hash -ne $env:SHANHAI_ADVISOR_SHA256) { throw 'Advisor changed after build' }
+    $artifacts = @('ShanhaiProject.exe', 'shanhai_project.dll', 'libwwise.windows.template_release.release.dll', '出牌助手.exe')
+    $hashes = [ordered]@{}
+    foreach ($file in $artifacts) { $hashes[$file] = (Get-FileHash -LiteralPath (Join-Path $packageRoot $file) -Algorithm SHA256).Hash }
+    $hashes | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $packageRoot 'SHA256.json') -Encoding utf8
     $files = @(Get-ChildItem -LiteralPath $packageRoot -File -Recurse)
     $names = @($files | ForEach-Object { $_.FullName.Substring($packageRoot.Length + 1) })
     if ($names.Count -eq 0) { throw 'Export produced no files.' }

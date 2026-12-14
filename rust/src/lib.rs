@@ -1,3 +1,6 @@
+#[cfg(all(feature = "test-harness", not(debug_assertions)))]
+compile_error!("test-harness exposes debug battle controls and must not ship in release builds");
+
 mod actor_view;
 mod advisor;
 mod battle_effects;
@@ -95,7 +98,7 @@ impl INode2D for ShanhaiProject {
         let content_text =
             godot::classes::FileAccess::get_file_as_string("res://content/opening.json")
                 .to_string();
-        match content::ContentCatalog::from_json(&content_text)
+        match content::load_game_catalog(&content_text)
             .and_then(|catalog| {
                 content_resources::validate(&catalog)?;
                 Ok(catalog)
@@ -105,8 +108,7 @@ impl INode2D for ShanhaiProject {
             Ok(()) => {}
             Err(error) => {
                 godot_error!("Content load failed: {error}");
-                self.base_mut().set_process(false);
-                self.base_mut().set_process_input(false);
+                self.stop_invalid_session("游戏配置与当前版本不匹配或无法加载，请检查游戏文件。");
                 return;
             }
         }
@@ -169,14 +171,18 @@ impl INode2D for ShanhaiProject {
     fn process(&mut self, delta: f64) {
         let started = std::time::Instant::now();
         let was_tutorial = self.battle.tutorial_state().is_some();
-        if let Err(error) = self.battle.advance_time(delta as f32)
-            && let Some(log) = &self.log
-        {
-            log.record(
-                "ERROR",
-                "runtime.advance_failed",
-                json!({"error":error,"delta":format!("{delta:?}")}),
-            );
+        if let Err(error) = self.battle.advance_time(delta as f32) {
+            if error == combat::CombatError::IntegrityMismatch {
+                self.stop_invalid_session("战斗数据校验失败，本局已停止。请重新启动游戏。");
+                return;
+            }
+            if let Some(log) = &self.log {
+                log.record(
+                    "ERROR",
+                    "runtime.advance_failed",
+                    json!({"error":error,"delta":format!("{delta:?}")}),
+                );
+            }
         }
         if let Some(view) = &mut self.view {
             if was_tutorial && self.battle.tutorial_state().is_none() {
@@ -300,6 +306,25 @@ impl INode2D for ShanhaiProject {
         {
             view.cancel();
         }
+    }
+}
+
+impl ShanhaiProject {
+    fn stop_invalid_session(&mut self, message: &str) {
+        self.advisor = None;
+        self.base_mut().set_process(false);
+        self.base_mut().set_process_input(false);
+        self.base_mut().set_process_unhandled_input(false);
+        // Do not build a snapshot of the suspect model during shutdown.
+        if let Some(log) = self.log.take() {
+            log.record("ERROR", "audit.integrity_mismatch", json!({}));
+            log.finish("integrity_mismatch", json!(null));
+        }
+        godot_error!("{message}");
+        if godot::classes::DisplayServer::singleton().get_name() != "headless" {
+            Os::singleton().alert(message);
+        }
+        self.base().get_tree().quit_ex().exit_code(2).done();
     }
 }
 
