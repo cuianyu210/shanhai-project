@@ -82,6 +82,32 @@ func travel(code: Key, target: String):
     await frames(22)
     assert(status().map==target,"Failed to reach "+target)
     assert(stage.get_node("Tanggu").get_child_count()==1)
+func approach(axis: int, goal: float):
+    var start=status().feet[axis]
+    var dir=signf(goal-start)
+    if abs(start-goal)<3: return
+    var code=(KEY_D if dir>0 else KEY_A) if axis==0 else (KEY_S if dir>0 else KEY_W)
+    await key(code,true)
+    for i in 500:
+        if (goal-status().feet[axis])*dir<=1: break
+        await process_frame
+    await key(code,false)
+    assert(abs(status().feet[axis]-goal)<5, "Blocked approaching %s: %s"%[goal,status()])
+
+func visit(id: String, label: String, x: int, y: int, sight_x: int):
+    await approach(0,x)
+    await travel(KEY_W,id)
+    assert(stage.get_node("WorldHUD/Location/Area").text=="汤谷 · "+label)
+    assert(stage.get_node("Tanggu/"+id+"/Ground").texture.get_size()==Vector2(2560,1440))
+    await shot(id)
+    await approach(0,sight_x)
+    await tap(KEY_E)
+    assert(status().talk!=null, "Missing local interaction at "+id)
+    await tap(KEY_ESCAPE)
+    await approach(0,320)
+    await travel(KEY_S,"village")
+    assert(status().feet==[float(x),float(y)])
+
 func verify():
     await handoff(true)
     await handoff(false)
@@ -155,6 +181,21 @@ func verify():
         await key(KEY_A,false)
         await travel(KEY_W,"inn")
         await travel(KEY_S,"village")
+    await approach(0,171)
+    await approach(1,281)
+    await visit("herbs","药庐",171,281,220)
+    await approach(1,324)
+    await approach(0,594)
+    await approach(1,755)
+    await shot("south")
+    await visit("weave","织坊",376,755,450)
+    await visit("fisher","渔舍",705,755,480)
+    await approach(0,594)
+    await approach(1,324)
+    await approach(0,352)
+    await travel(KEY_W,"inn")
+    print("TANGGU_ALL_DOORS_PASS inn home herbs weave fisher")
+    await travel(KEY_S,"village")
     print("TANGGU_WORLD_PASS ",root.size," actors=",status().actors.size())
     main.queue_free()
     await frames(2)

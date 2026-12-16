@@ -116,11 +116,11 @@ try {
 }
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/duel_audit.gd','--quit-after','600') 'duel-audit.log' 'DUEL_AUDIT_PASS'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/opening_duel.gd','--quit-after','1200') 'opening-duel.log' 'OPENING_DUEL_PASS'
-Invoke-Check $GodotEngine @('--headless','--path','.','--fixed-fps','60','--script','res://tests/tanggu_world.gd','--quit-after','2200') 'tanggu-world.log' 'TANGGU_WORLD_PASS'
+Invoke-Check $GodotEngine @('--headless','--path','.','--fixed-fps','60','--script','res://tests/tanggu_world.gd','--quit-after','4700') 'tanggu-world.log' 'TANGGU_WORLD_PASS'
 if ($Render) {
     $env:SHANHAI_WORLD_CAPTURE='1'
     foreach ($size in @('1280x720','1600x900','1920x1080','1280x800')) {
-        Invoke-Check $GodotEngine @('--path','.','--resolution',$size,'--fixed-fps','60','--script','res://tests/tanggu_world.gd','--quit-after','2200') "tanggu-$size.log" 'TANGGU_WORLD_PASS'
+        Invoke-Check $GodotEngine @('--path','.','--resolution',$size,'--fixed-fps','60','--script','res://tests/tanggu_world.gd','--quit-after','4700') "tanggu-$size.log" 'TANGGU_WORLD_PASS'
     }
     Remove-Item Env:SHANHAI_WORLD_CAPTURE -ErrorAction SilentlyContinue
     $env:SHANHAI_DUEL_CAPTURE='1'

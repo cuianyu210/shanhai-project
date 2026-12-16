@@ -6,7 +6,14 @@ use std::collections::BTreeMap;
 pub type Point = [f32; 2];
 type Rect = [f32; 4];
 #[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Approach {
+    Up,
+    Down,
+}
+#[derive(Deserialize)]
 struct Door {
+    direction: Approach,
     area: Rect,
     map: String,
     spawn: String,
@@ -50,6 +57,8 @@ struct Resident {
     name: String,
     look: u8,
     line: String,
+    #[serde(default)]
+    lines: Vec<String>,
     route: Vec<Point>,
     #[serde(default)]
     wander: bool,
@@ -104,6 +113,7 @@ struct Entities {
     appearances: BTreeMap<String, u8>,
     brains: BTreeMap<String, Patrol>,
     voices: BTreeMap<String, Speech>,
+    replies: BTreeMap<String, std::collections::VecDeque<String>>,
     sights: BTreeMap<String, (String, Point)>,
 }
 #[derive(Debug, Serialize)]
@@ -176,6 +186,13 @@ impl World {
                 }
             }
             for d in &m.doors {
+                let [left, top, right, bottom] = d.area;
+                if left >= right
+                    || top >= bottom
+                    || !m.clear([(left + right) / 2., (top + bottom) / 2.])
+                {
+                    return Err(format!("blocked entrance: {id} to {}", d.map));
+                }
                 if !maps
                     .get(&d.map)
                     .is_some_and(|to| to.spawns.contains_key(&d.spawn))
@@ -214,6 +231,9 @@ impl World {
                     wander: r.wander,
                 },
             );
+            if !r.lines.is_empty() {
+                ecs.replies.insert(r.id.clone(), r.lines.into());
+            }
             ecs.voices.insert(
                 r.id,
                 Speech {
@@ -302,7 +322,13 @@ impl World {
         self.talking.as_ref().map(|id| &self.ecs.voices[id])
     }
     pub fn dismiss(&mut self) -> bool {
-        if self.talking.take().is_some() {
+        if let Some(id) = self.talking.take() {
+            if let Some(queue) = self.ecs.replies.get_mut(&id)
+                && let Some(next) = queue.pop_front()
+            {
+                let voice = self.ecs.voices.get_mut(&id).unwrap();
+                queue.push_back(std::mem::replace(&mut voice.line, next));
+            }
             self.events.push(Event::Dismissed);
             true
         } else {
@@ -394,8 +420,15 @@ impl World {
                         brain.pause = 0.6;
                     }
                 } else {
+                    let old_y = p.feet[1];
                     motion(p, map, dir, 100., dt, &occupied, false);
-                    if let Some(d) = map.door(p.feet) {
+                    // Crossing a doorstep sideways must not pull the player indoors.
+                    if let Some(d) = map.door(p.feet)
+                        && match d.direction {
+                            Approach::Up => p.feet[1] < old_y,
+                            Approach::Down => p.feet[1] > old_y,
+                        }
+                    {
                         *p = Pose::new(d.map.clone(), self.maps[&d.map].spawns[&d.spawn]);
                         self.lock = 0.32;
                         self.events.push(Event::Entered(d.map.clone()));

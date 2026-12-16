@@ -6,27 +6,33 @@
 
 [ext_resource type="Texture2D" path="res://images/world/village.png" id="1"]
 
-[ext_resource type="Texture2D" path="res://images/world/closed.png" id="2"]
+[ext_resource type="Texture2D" path="res://images/world/fence.png" id="2"]
 
-[ext_resource type="Texture2D" path="res://images/world/fence.png" id="3"]
+[ext_resource type="Texture2D" path="res://images/world/fisher_house.png" id="3"]
 
 [ext_resource type="Texture2D" path="res://images/world/fusang.png" id="4"]
 
 [ext_resource type="Texture2D" path="res://images/world/gate.png" id="5"]
 
-[ext_resource type="Texture2D" path="res://images/world/house.png" id="6"]
+[ext_resource type="Texture2D" path="res://images/world/herbs_house.png" id="6"]
 
-[ext_resource type="Texture2D" path="res://images/world/inn_house.png" id="7"]
+[ext_resource type="Texture2D" path="res://images/world/house.png" id="7"]
 
-[ext_resource type="Texture2D" path="res://images/world/lantern.png" id="8"]
+[ext_resource type="Texture2D" path="res://images/world/inn_house.png" id="8"]
 
-[ext_resource type="Texture2D" path="res://images/world/stall.png" id="9"]
+[ext_resource type="Texture2D" path="res://images/world/lantern.png" id="9"]
 
-[ext_resource type="Texture2D" path="res://images/world/stall2.png" id="10"]
+[ext_resource type="Texture2D" path="res://images/world/stall.png" id="10"]
 
-[ext_resource type="Texture2D" path="res://images/world/tree.png" id="11"]
+[ext_resource type="Texture2D" path="res://images/world/stall2.png" id="11"]
 
-[ext_resource type="Texture2D" path="res://images/world/well.png" id="12"]
+[ext_resource type="Texture2D" path="res://images/world/tree.png" id="12"]
+
+[ext_resource type="Texture2D" path="res://images/world/waystone.png" id="13"]
+
+[ext_resource type="Texture2D" path="res://images/world/weave_house.png" id="14"]
+
+[ext_resource type="Texture2D" path="res://images/world/well.png" id="15"]
 
 [sub_resource type="ShaderMaterial" id="Water"]
 shader = ExtResource("river")
@@ -45,19 +51,19 @@ material = SubResource("Water")
 [node name="inn_house_0" type="Sprite2D" parent="."]
 position = Vector2(352, 279)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("7")
+texture = ExtResource("8")
 offset = Vector2(0, -374.0)
 
 [node name="house_1" type="Sprite2D" parent="."]
 position = Vector2(672, 279)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("6")
+texture = ExtResource("7")
 offset = Vector2(0, -374.0)
 
-[node name="closed_2" type="Sprite2D" parent="."]
+[node name="herbs_house_2" type="Sprite2D" parent="."]
 position = Vector2(171, 236)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("2")
+texture = ExtResource("6")
 offset = Vector2(0, -374.0)
 
 [node name="fusang_3" type="Sprite2D" parent="."]
@@ -69,91 +75,91 @@ offset = Vector2(0, -416.0)
 [node name="well_4" type="Sprite2D" parent="."]
 position = Vector2(499, 441)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("12")
+texture = ExtResource("15")
 offset = Vector2(0, -196.0)
 
 [node name="stall_5" type="Sprite2D" parent="."]
 position = Vector2(239, 440)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("9")
+texture = ExtResource("10")
 offset = Vector2(0, -192.0)
 
 [node name="stall2_6" type="Sprite2D" parent="."]
 position = Vector2(668, 440)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("10")
+texture = ExtResource("11")
 offset = Vector2(0, -192.0)
 
 [node name="lantern_7" type="Sprite2D" parent="."]
 position = Vector2(268, 296)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("8")
+texture = ExtResource("9")
 offset = Vector2(0, -144.0)
 
 [node name="lantern_8" type="Sprite2D" parent="."]
 position = Vector2(435, 296)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("8")
+texture = ExtResource("9")
 offset = Vector2(0, -144.0)
 
 [node name="lantern_9" type="Sprite2D" parent="."]
 position = Vector2(748, 291)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("8")
+texture = ExtResource("9")
 offset = Vector2(0, -144.0)
 
 [node name="tree_10" type="Sprite2D" parent="."]
 position = Vector2(111, 333)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("11")
+texture = ExtResource("12")
 offset = Vector2(0, -254.0)
 
 [node name="tree_11" type="Sprite2D" parent="."]
 position = Vector2(169, 394)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("11")
+texture = ExtResource("12")
 offset = Vector2(0, -254.0)
 
 [node name="tree_12" type="Sprite2D" parent="."]
 position = Vector2(93, 452)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("11")
+texture = ExtResource("12")
 offset = Vector2(0, -254.0)
 
 [node name="tree_13" type="Sprite2D" parent="."]
 position = Vector2(268, 584)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("11")
+texture = ExtResource("12")
 offset = Vector2(0, -254.0)
 
 [node name="tree_14" type="Sprite2D" parent="."]
-position = Vector2(583, 588)
+position = Vector2(525, 588)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("11")
+texture = ExtResource("12")
 offset = Vector2(0, -254.0)
 
 [node name="tree_15" type="Sprite2D" parent="."]
 position = Vector2(765, 490)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("11")
+texture = ExtResource("12")
 offset = Vector2(0, -254.0)
 
 [node name="tree_16" type="Sprite2D" parent="."]
 position = Vector2(767, 158)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("11")
+texture = ExtResource("12")
 offset = Vector2(0, -254.0)
 
-[node name="closed_17" type="Sprite2D" parent="."]
-position = Vector2(376, 626)
+[node name="weave_house_17" type="Sprite2D" parent="."]
+position = Vector2(376, 710)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("2")
+texture = ExtResource("14")
 offset = Vector2(0, -374.0)
 
-[node name="closed_18" type="Sprite2D" parent="."]
-position = Vector2(705, 625)
+[node name="fisher_house_18" type="Sprite2D" parent="."]
+position = Vector2(705, 710)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("2")
+texture = ExtResource("3")
 offset = Vector2(0, -374.0)
 
 [node name="gate_19" type="Sprite2D" parent="."]
@@ -165,50 +171,98 @@ offset = Vector2(0, -238.0)
 [node name="fence_20" type="Sprite2D" parent="."]
 position = Vector2(223, 519)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("3")
+texture = ExtResource("2")
 offset = Vector2(0, -78.0)
 
 [node name="fence_21" type="Sprite2D" parent="."]
 position = Vector2(149, 519)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("3")
+texture = ExtResource("2")
 offset = Vector2(0, -78.0)
 
 [node name="fence_22" type="Sprite2D" parent="."]
-position = Vector2(562, 626)
+position = Vector2(521, 626)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("3")
+texture = ExtResource("2")
 offset = Vector2(0, -78.0)
 
 [node name="tree_23" type="Sprite2D" parent="."]
 position = Vector2(207, 142)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("11")
+texture = ExtResource("12")
 offset = Vector2(0, -254.0)
 
 [node name="tree_24" type="Sprite2D" parent="."]
 position = Vector2(316, 117)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("11")
+texture = ExtResource("12")
 offset = Vector2(0, -254.0)
 
 [node name="tree_25" type="Sprite2D" parent="."]
 position = Vector2(387, 155)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("11")
+texture = ExtResource("12")
 offset = Vector2(0, -254.0)
 
 [node name="tree_26" type="Sprite2D" parent="."]
 position = Vector2(617, 147)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("11")
+texture = ExtResource("12")
 offset = Vector2(0, -254.0)
 
 [node name="tree_27" type="Sprite2D" parent="."]
 position = Vector2(107, 173)
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("11")
+texture = ExtResource("12")
 offset = Vector2(0, -254.0)
+
+[node name="tree_28" type="Sprite2D" parent="."]
+position = Vector2(217, 687)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("12")
+offset = Vector2(0, -254.0)
+
+[node name="tree_29" type="Sprite2D" parent="."]
+position = Vector2(249, 785)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("12")
+offset = Vector2(0, -254.0)
+
+[node name="tree_30" type="Sprite2D" parent="."]
+position = Vector2(491, 786)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("12")
+offset = Vector2(0, -254.0)
+
+[node name="tree_31" type="Sprite2D" parent="."]
+position = Vector2(771, 807)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("12")
+offset = Vector2(0, -254.0)
+
+[node name="lantern_32" type="Sprite2D" parent="."]
+position = Vector2(294, 720)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("9")
+offset = Vector2(0, -144.0)
+
+[node name="lantern_33" type="Sprite2D" parent="."]
+position = Vector2(624, 720)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("9")
+offset = Vector2(0, -144.0)
+
+[node name="tree_34" type="Sprite2D" parent="."]
+position = Vector2(155, 740)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("12")
+offset = Vector2(0, -254.0)
+
+[node name="waystone_35" type="Sprite2D" parent="."]
+position = Vector2(545, 523)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("13")
+offset = Vector2(0, -124.0)
 
 [node name="Shadows" type="Sprite2D" parent="."]
 scale = Vector2(0.25, 0.25)

@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://images/world/herbs_shadows.png" id="shadow"]
+
+[ext_resource type="Texture2D" path="res://images/world/herbs.png" id="1"]
+
+[ext_resource type="Texture2D" path="res://images/world/apothecary.png" id="2"]
+
+[ext_resource type="Texture2D" path="res://images/world/drying.png" id="3"]
+
+[ext_resource type="Texture2D" path="res://images/world/lamp.png" id="4"]
+
+[ext_resource type="Texture2D" path="res://images/world/mortar.png" id="5"]
+
+[ext_resource type="Texture2D" path="res://images/world/plant.png" id="6"]
+
+[ext_resource type="Texture2D" path="res://images/world/shelf.png" id="7"]
+
+[node name="Map" type="Node2D"]
+texture_filter = 2
+y_sort_enabled = true
+
+[node name="Ground" type="Sprite2D" parent="."]
+scale = Vector2(0.25, 0.25)
+centered = false
+texture = ExtResource("1")
+z_index = -2
+
+[node name="apothecary_0" type="Sprite2D" parent="."]
+position = Vector2(158, 149)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("2")
+offset = Vector2(0, -208.0)
+
+[node name="shelf_1" type="Sprite2D" parent="."]
+position = Vector2(465, 144)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("7")
+offset = Vector2(0, -170.0)
+
+[node name="mortar_2" type="Sprite2D" parent="."]
+position = Vector2(222, 241)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("5")
+offset = Vector2(0, -148.0)
+
+[node name="plant_3" type="Sprite2D" parent="."]
+position = Vector2(113, 250)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("6")
+offset = Vector2(0, -140.0)
+
+[node name="plant_4" type="Sprite2D" parent="."]
+position = Vector2(266, 151)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("6")
+offset = Vector2(0, -140.0)
+
+[node name="drying_5" type="Sprite2D" parent="."]
+position = Vector2(464, 244)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("3")
+offset = Vector2(0, -172.0)
+
+[node name="lamp_6" type="Sprite2D" parent="."]
+position = Vector2(545, 196)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("4")
+offset = Vector2(0, -152.0)
+
+[node name="Shadows" type="Sprite2D" parent="."]
+scale = Vector2(0.25, 0.25)
+centered = false
+texture = ExtResource("shadow")
+z_index = -1

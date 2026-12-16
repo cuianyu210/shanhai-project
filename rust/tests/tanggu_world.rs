@@ -73,8 +73,10 @@ fn conversation_locks_movement_and_residents_keep_their_own_positions() {
 }
 #[test]
 fn invalid_doors_are_rejected() {
-    let data = include_str!("../../content/tanggu.json");
-    assert!(World::load(&data.replace("\"spawn\":\"door\"", "\"spawn\":\"bad\"")).is_err());
+    let mut data: serde_json::Value =
+        serde_json::from_str(include_str!("../../content/tanggu.json")).unwrap();
+    data["maps"]["village"]["doors"][0]["spawn"] = "missing".into();
+    assert!(World::load(&data.to_string()).is_err());
 }
 #[test]
 fn black_is_a_one_time_handoff() {
@@ -165,4 +167,72 @@ fn five_residents_move_and_the_river_has_a_bank() {
         w.step([0., 0.], 1. / 60.);
     }
     assert_eq!(seen.len(), 5);
+}
+
+// Walk the village on foot. No teleports or changes to combat state.
+fn go(w: &mut World, axis: usize, target: f32) {
+    let mut dir = [0.; 2];
+    for _ in 0..600 {
+        let delta = target - w.player()[axis];
+        if delta.abs() < 1. {
+            return;
+        }
+        dir[axis] = delta.signum();
+        w.step(dir, 1. / 60.);
+    }
+    panic!(
+        "could not reach {axis}:{target} from {:?} in {}",
+        w.player(),
+        w.map_id()
+    );
+}
+fn visit(w: &mut World, id: &str, x: f32, y: f32) {
+    go(w, 0, x);
+    walk(w, 0., -1., 19);
+    assert_eq!(w.map_id(), id);
+    walk(w, 0., 0., 30);
+    walk(w, 0., 1., 23);
+    assert_eq!(w.map_id(), "village");
+    walk(w, 0., 0., 30);
+    assert_eq!(w.player(), [x, y]);
+}
+#[test]
+fn all_five_buildings_connect_to_the_same_street() {
+    let mut w = World::tanggu().unwrap();
+    walk(&mut w, 0., 1., 75);
+    walk(&mut w, 0., 0., 25);
+    go(&mut w, 0, 171.);
+    go(&mut w, 1, 281.);
+    visit(&mut w, "herbs", 171., 281.);
+    go(&mut w, 1, 324.);
+    visit(&mut w, "home", 672., 324.);
+    go(&mut w, 0, 594.);
+    go(&mut w, 1, 755.);
+    visit(&mut w, "weave", 376., 755.);
+    visit(&mut w, "fisher", 705., 755.);
+    go(&mut w, 0, 594.);
+    go(&mut w, 1, 324.);
+    visit(&mut w, "inn", 352., 324.);
+}
+#[test]
+fn walking_across_a_doorway_does_not_enter_it() {
+    let mut w = World::tanggu().unwrap();
+    walk(&mut w, 0., 1., 75);
+    walk(&mut w, 0., 0., 25);
+    go(&mut w, 0, 399.);
+    go(&mut w, 1, 290.);
+    go(&mut w, 0, 311.);
+    assert_eq!(w.map_id(), "village");
+}
+#[test]
+fn residents_can_say_more_than_one_line_but_sights_stay_the_same() {
+    let mut w = World::tanggu().unwrap();
+    walk(&mut w, 0., 1., 75);
+    walk(&mut w, 0., 0., 25);
+    w.interact();
+    let first = w.speech().unwrap().line.clone();
+    w.dismiss();
+    w.interact();
+    assert_ne!(w.speech().unwrap().line, first);
+    assert_eq!(w.speech().unwrap().name, "阿岚");
 }

@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://images/world/fisher_shadows.png" id="shadow"]
+
+[ext_resource type="Texture2D" path="res://images/world/fisher.png" id="1"]
+
+[ext_resource type="Texture2D" path="res://images/world/baskets.png" id="2"]
+
+[ext_resource type="Texture2D" path="res://images/world/bed.png" id="3"]
+
+[ext_resource type="Texture2D" path="res://images/world/lamp.png" id="4"]
+
+[ext_resource type="Texture2D" path="res://images/world/net.png" id="5"]
+
+[ext_resource type="Texture2D" path="res://images/world/plant.png" id="6"]
+
+[node name="Map" type="Node2D"]
+texture_filter = 2
+y_sort_enabled = true
+
+[node name="Ground" type="Sprite2D" parent="."]
+scale = Vector2(0.25, 0.25)
+centered = false
+texture = ExtResource("1")
+z_index = -2
+
+[node name="net_0" type="Sprite2D" parent="."]
+position = Vector2(426, 177)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("5")
+offset = Vector2(0, -220.0)
+
+[node name="baskets_1" type="Sprite2D" parent="."]
+position = Vector2(482, 258)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("2")
+offset = Vector2(0, -152.0)
+
+[node name="bed_2" type="Sprite2D" parent="."]
+position = Vector2(157, 173)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("3")
+offset = Vector2(0, -204.0)
+
+[node name="baskets_3" type="Sprite2D" parent="."]
+position = Vector2(158, 264)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("2")
+offset = Vector2(0, -152.0)
+
+[node name="lamp_4" type="Sprite2D" parent="."]
+position = Vector2(250, 139)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("4")
+offset = Vector2(0, -152.0)
+
+[node name="plant_5" type="Sprite2D" parent="."]
+position = Vector2(532, 162)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("6")
+offset = Vector2(0, -140.0)
+
+[node name="Shadows" type="Sprite2D" parent="."]
+scale = Vector2(0.25, 0.25)
+centered = false
+texture = ExtResource("shadow")
+z_index = -1

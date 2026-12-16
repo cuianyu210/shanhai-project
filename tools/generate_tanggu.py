@@ -718,8 +718,223 @@ def grade(factor, warmth):
     img.paste(Image.fromarray(a))
 
 
+def shop_fronts():
+    """Paint the three local trades onto the same timber-frame vernacular."""
+    for key, title, colour in [
+        ("herbs", "药 庐", "#315747"),
+        ("weave", "织 坊", "#8d3434"),
+        ("fisher", "渔 舍", "#2a495c"),
+    ]:
+        canvas(264, 187)
+        with Image.open(OUT / "house.png") as house_art:
+            img.alpha_composite(house_art)
+        box(103, 110, 58, 18, ink)
+        box(104, 111, 56, 16, gold)
+        box(105, 112, 54, 14, colour)
+        d.text(
+            pt(132, 119),
+            title,
+            font=ImageFont.truetype("C:/Windows/Fonts/simkai.ttf", S * 13),
+            anchor="mm",
+            fill=cream,
+        )
+        for side in (-1, 1):
+            x = 132 + side * 74
+            line(x - 6, 110, x + 6, 110, pale, 1.6)
+            poly(
+                [(x - 6, 110), (x + 6, 110), (x + 6, 155), (x, 152), (x - 6, 155)],
+                colour,
+            )
+            box(x - 5, 112, 0.6, 38, gold)
+            box(x + 5, 112, 0.6, 38, gold)
+            d.text(
+                pt(x, 130),
+                "\n".join(title.split()),
+                spacing=3,
+                font=ImageFont.truetype("C:/Windows/Fonts/simkai.ttf", S * 9),
+                anchor="mm",
+                align="center",
+                fill=cream,
+            )
+            if key == "herbs":
+                ceramic(x, 175, 8, "#53655c")
+                leaves(x, 164, 9, ("#334134", "#566946", "#89964e", "#d99654"))
+            elif key == "weave":
+                for i in range(4):
+                    xx = x - side * (9 + i * 7)
+                    box(
+                        xx - 2,
+                        151,
+                        6,
+                        27,
+                        ["#8c2e2a", "#ad5738", "#3c7164", "#6c4752"][i],
+                    )
+                    box(xx - 2, 175, 6, 0.9, gold)
+            else:
+                for i in range(3):
+                    xx = x - side * (9 + i * 7)
+                    line(xx, 149, xx, 169, wood)
+                    oval(xx, 161, 2.3, 7, "#577071")
+                    oval(xx - 1, 160, 0.75, 6, "#d2c6a4")
+                    poly([(xx, 167), (xx - 3, 171), (xx + 3, 171)], ink)
+        save(key + "_house", 0.25)
+
+
+def board(x, y, w, h):
+    for k, c in enumerate([ink, "#ab7450", wood, "#78452c"]):
+        box(x + k, y + k, w - 2 * k, h - 2 * k, c)
+    for _ in range(45):
+        xx = u(x + 2, x + w - 12)
+        yy = u(y + 2, y + h - 2)
+        line(xx, yy, xx + u(1, 10), yy + 0.3, pick(["#674334", "#9a643d"]), 0.25)
+
+
+def craft_props():
+    canvas(46, 62)
+    oval(23, 54, 17, 6, ink)
+    poly([(9, 55), (8, 16), (13, 9), (30, 6), (37, 13), (35, 54)], "#484c48")
+    line(10, 14, 14, 10, pale)
+    line(14, 10, 30, 7, pale)
+    d.text(
+        pt(22, 31),
+        "湯\n谷",
+        font=ImageFont.truetype("C:/Windows/Fonts/simkai.ttf", S * 12),
+        anchor="mm",
+        align="center",
+        fill=cream,
+    )
+    leaves(11, 55, 6, ("#3c482c", "#758245", "#8a833c", "#e2bb62"))
+    save("waystone")
+    canvas(150, 104)
+    board(4, 14, 142, 86)
+    for x in range(10, 138, 16):
+        for j in range(6):
+            y = 21 + j * 12
+            box(x, y, 15, 11, ink)
+            box(x + 1, y + 1, 13, 9, pick(["#915735", "#684431", "#7b4528"]))
+            box(x + 5, y + 2, 5, 3, pale)
+            oval(x + 7.5, y + 7, 1.2, 1, gold)
+    for i in range(6):
+        ceramic(35 + 15 * i, 9, 6, pick([pale, "#7c8c7c", "#764938"]))
+    save("apothecary")
+    canvas(120, 74)
+    for x in [11, 99]:
+        timber(x, 42, 7, 32)
+    board(4, 32, 112, 27)
+    ceramic(30, 29, 11, "#849284")
+    ceramic(98, 35, 8, "#737e64")
+    oval(63, 43, 18, 8, ink)
+    oval(63, 36, 19, 11, "#635c53")
+    oval(63, 33, 20, 7, pale)
+    oval(63, 33, 16, 5, "#4f513d")
+    line(64, 33, 86, 7, wood, 6)
+    line(62, 33, 84, 7, "#be9366", 2)
+    save("mortar")
+    canvas(130, 86)
+    for i, col in enumerate(["#bb8e43", "#75894b", "#b55b3b"]):
+        x = 27 + i * 38
+        timber(x - 3, 44, 7, 37)
+        oval(x, 39, 24, 16, wood)
+        oval(x, 36, 24, 16, gold)
+        oval(x, 36, 22, 14, "#8a5831")
+        for _ in range(120):
+            t = u(0, math.tau)
+            r = u(1, 18)
+            xx = x + r * math.cos(t)
+            yy = 36 + r * 0.56 * math.sin(t)
+            line(xx, yy, xx + u(-2, 4), yy - u(1, 4), pick([col, col, pale, wood]), 0.9)
+    save("drying")
+    canvas(160, 109)
+    for i in (15, 133):
+        timber(i, 9, 10, 96)
+    for y in [12, 72]:
+        board(8, y, 142, 9)
+    for i, col in enumerate(["#30504d", "#d69753", "#813133", "#354452", "#7a5a64"]):
+        x = 23 + i * 22
+        h = rand(62, 89)
+        box(x, 12, 22, h, col)
+        for k in range(6):
+            line(x + 3 * k, 14, x + 3 * k + 2, 11 + h, "#543d38", 0.3)
+        for j in (0, 5):
+            line(x, h + 3 - j, x + 21, h + 3 - j, pale, 0.7)
+        for j in range(5):
+            ring(x + 3 + 4 * j, h + 0.5, 2, gold, 0.36)
+        motif(x + 11, 38, 8)
+    save("silks")
+    canvas(154, 118)
+    for x in [12, 130]:
+        timber(x, 13, 10, 99)
+    for y in (17, 66, 92):
+        board(5, y, 143, 9)
+    for i in range(60):
+        x = 32 + i * 1.5
+        stroke([(x, 26), (x, 62), (x - 5, 85)], pick([cream, pale, "#8e482e"]), 0.35)
+    for y in (38, 55, 73):
+        line(25, y, 132, y, "#4e352b", 3)
+        line(24, y - 1, 133, y - 1, gold, 0.6)
+    poly([(32, 83), (116, 83), (115, 113), (89, 111), (61, 116), (33, 112)], "#2f6962")
+    for i in range(7):
+        ring(39 + i * 12, 98, 5, pale, 0.8)
+    line(35, 109, 112, 109, gold)
+    save("loom")
+    canvas(98, 102)
+    for i in [-1, 1]:
+        line(48, 54, 48 + i * 31, 97, wood, 6)
+    for i in range(16):
+        t = i * math.pi / 8
+        line(48, 48, 48 + 38 * math.cos(t), 48 + 38 * math.sin(t), wood, 1.7)
+    ring(48, 48, 38, ink, 5)
+    ring(48, 48, 37, gold, 1)
+    ring(48, 48, 34, wood, 2)
+    motif(48, 48, 8)
+    board(8, 93, 82, 7)
+    save("wheel")
+    canvas(160, 110)
+    for x in (8, 144):
+        timber(x, 10, 8, 100)
+    board(5, 12, 149, 7)
+    for side in (-1, 1):
+        for x in range(-50, 180, 6):
+            path = []
+            for i in range(36):
+                xx = x + side * i * 1.7
+                if 17 <= xx <= 142:
+                    path.append(
+                        (
+                            xx,
+                            19
+                            + i * (1.32 + 0.87 * math.sin((xx - 17) * math.pi / 125)),
+                        )
+                    )
+            if len(path) > 1:
+                stroke(path, ink, 0.92)
+                stroke(path, pale, 0.35)
+    for x in range(19, 142, 10):
+        oval(x, 20, 2.8, 3.2, "#bf7843")
+    save("net")
+    canvas(121, 76)
+    for i in range(3):
+        x = 27 + i * 33
+        y = 20 + (i % 2) * 12
+        oval(x, y + 17, 19, 24, ink)
+        oval(x, y + 17, 18, 23, "#a3723e")
+        for k in range(-4, 5):
+            stroke(
+                [(x + k * 2.3, y), (x + k * 4.1, y + 17), (x + k * 2.6, y + 35)],
+                wood,
+                0.9,
+            )
+        for j in range(8, 36, 4):
+            line(x - 14, y + j, x + 14, y + j, gold, 0.6)
+        oval(x, y, 14, 7, gold)
+        oval(x, y, 12, 5, wood)
+        oval(x, y, 10, 4, ink)
+    save("baskets")
+
+
 def village():
-    canvas(960, 704, "#76785c")
+    width, height = MAPS["village"]["size"]
+    canvas(width, height, "#76785c")
     w, h = img.size
     Y, X = np.ogrid[:h, :w]
     y = Y.astype("f") / S
@@ -728,13 +943,17 @@ def village():
     delta = noise(w, h, 235) * 11 + noise(w, h, 65) * 3 + noise(w, h, 9) * 1.2
     paths = [
         [(82, 350), (848, 350)],
-        [(352, 250), (352, 540), (710, 540), (710, 600)],
+        [(352, 250), (352, 520), (594, 520), (594, 758)],
         [(672, 250), (672, 356)],
         [(496, 212), (496, 540)],
         [(104, 605), (108, 531), (224, 476), (499, 453)],
         [(236, 427), (236, 350)],
         [(700, 465), (700, 350)],
         [(175, 224), (175, 352)],
+        [(236, 477), (251, 573), (280, 750), (774, 750)],
+        [(376, 702), (376, 753)],
+        [(705, 702), (705, 753)],
+        [(766, 354), (781, 726), (763, 752)],
     ]
     mask = Image.new("L", (w, h))
     pen = ImageDraw.Draw(mask)
@@ -778,7 +997,7 @@ def village():
                 pick(["#9e815b", "#ceaf81", "#c8ba97", "#987d62"]),
                 0.36,
             )
-    for path in paths[:4]:
+    for path in paths[:4] + [[(271, 750), (775, 750)]]:
         for (x1, y1), (x2, y2) in itertools.pairwise(path):
             for k in range(0, abs(x2 - x1) + abs(y2 - y1), 19):
                 for j in [-1, 0, 1]:
@@ -811,7 +1030,7 @@ def village():
     # Water with shards of reflected sunlight and river stones.
     # Reflect adjacent bands so their seams do not cut across the river.
     water = PAINT.crop((519, 540, 1082, 653)).resize(pt(165, 102))
-    for j in range(0, 704, 102):
+    for j in range(0, height, 102):
         img.paste(ImageOps.flip(water) if j // 102 % 2 else water, pt(798, j))
     for j in range(h):
         v = j / S
@@ -820,7 +1039,7 @@ def village():
         line(i, v, i + u(6, 10), v, "#6a604e", 0.3)
         line(i + 10, v, i + 13, v, "#d6c8a5", 0.3)
     for i in range(1050):
-        v = u(0, 704)
+        v = u(0, height)
         xx = u(809, 831) + math.sin(v / 39) * 5
         r = u(0.7, 7)
         oval(xx, v, r, r * 0.59, pick(["#4c524d", "#6d6c55", "#595954"]))
@@ -831,7 +1050,7 @@ def village():
             )
     for i in range(1800):
         xx = u(836, 960)
-        v = u(0, 704)
+        v = u(0, height)
         line(xx, v, xx + u(1, 9), v, pick([cream, "#c2c8ab", "#92ac9b"]), 0.32)
     # Moored skiff, reflected hull, oar and mooring rope at the village landing.
     for ix, iy in [(855, 395), (922, 250)]:
@@ -891,10 +1110,10 @@ def village():
     autumn = ("#582d28", "#803e2a", "#a35b2e", "#cda151")
     for i in range(250):
         xx = u(0, 804)
-        v = pick([u(660, 706), u(82, 139)])
+        v = pick([u(height - 60, height + 2), u(82, 139)])
         if i % 4 == 0:
             xx = u(0, 52)
-            v = u(0, 704)
+            v = u(0, height)
         leaves(xx, v, u(9, 28), pick([cols, cols, autumn]))
     for j in range(4200):
         i = R.gauss(496, 65)
@@ -908,7 +1127,7 @@ def village():
             u(0.15, 0.85),
         )
     for kind, xx, v, r, _ in MAPS["village"]["props"]:
-        if kind in ["tree", "house", "inn_house", "closed", "fence"]:
+        if kind.endswith("house") or kind in ("tree", "fence"):
             for side in [-1, 1]:
                 leaves(xx + side * (r + 3), v, u(6, 14), pick([autumn, cols]))
     grade(
@@ -1003,7 +1222,13 @@ def room(key):
         box(290 - 3 * j, 299 + 9 * j, 60 + 6 * j, 7, "#a48b68")
         box(290 - 3 * j, 300 + 9 * j, 60 + 6 * j, 0.8, "#f8d598")
     # Woven floor cloth and brocade border, with a bronze solar medallion.
-    rug = "#315358" if key == "inn" else "#733a2e"
+    rug = {
+        "inn": "#315358",
+        "home": "#733a2e",
+        "herbs": "#455748",
+        "weave": "#553349",
+        "fisher": "#33485b",
+    }[key]
     for x, y, ww, hh in [
         (269, 122, 103, 165),
         (363 if key == "inn" else 186, 174, 123, 86),
@@ -1286,8 +1511,11 @@ if __name__ == "__main__":
     tree(False)
     objects()
     village()
-    room("inn")
-    room("home")
+    shop_fronts()
+    craft_props()
+    for key in MAPS:
+        if key != "village":
+            room(key)
     for i in range(7):
         actor(i)
     for name, data in MAPS.items():

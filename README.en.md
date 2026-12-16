@@ -27,7 +27,7 @@ With one card left on Jinwu’s counter, the attack comes **between** your cards
 
 ## Playing the prologue
 
-The guided tutorial flows into a fresh duel. Each form has a 20-card deck and six combos. After either ending you wake at an inn in the Tanggu region. Walk with WASD, enter doors by approaching, talk with E and use Esc to dismiss dialogue or adjust volume. Only the village is open; progress is not saved.
+The guided tutorial flows into a fresh duel. Each form has a 20-card deck and six combos. After either ending you wake at an inn in the Tanggu region. Walk with WASD, walk north into doorways and south to leave, talk with E and use Esc to dismiss dialogue or adjust volume. Visit the inn, a family home, the herb shop, the weaving workshop and the fishing cottage. Only the village is open; progress is not saved.
 
 - Drag a targeted attack onto Jinwu. Drag other cards to the center. Right-click to cancel.
 - Press **F1** for combos and **Esc** for audio settings. Opening a panel does not pause the combo timer.
