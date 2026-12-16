@@ -282,6 +282,10 @@ fn contrast_line(parent: &mut Gd<Node2D>) -> (Gd<Line2D>, Gd<Line2D>) {
 pub struct SettingsUi {
     overlay: Gd<Control>,
     resume: Gd<godot::classes::Button>,
+    save: Gd<godot::classes::Button>,
+    leave: Gd<godot::classes::Button>,
+    failure: Gd<Label>,
+    sliders: [Gd<HSlider>; 2],
     music_percent: Gd<Label>,
     effects_percent: Gd<Label>,
 }
@@ -291,7 +295,7 @@ impl SettingsUi {
         key: &str,
         caption: &str,
         callback: &Callable,
-    ) -> Gd<Label> {
+    ) -> (Gd<Label>, Gd<HSlider>) {
         let mut row = HBoxContainer::new_alloc();
         row.set_name(&format!("{key}Row"));
         row.add_theme_constant_override("separation", 14);
@@ -337,7 +341,7 @@ impl SettingsUi {
         percent.set_custom_minimum_size(Vector2::new(58., 0.));
         percent.set_horizontal_alignment(HorizontalAlignment::RIGHT);
         percent.set_vertical_alignment(VerticalAlignment::CENTER);
-        percent
+        (percent, slider)
     }
     pub fn set_percent(&mut self, channel: VolumeChannel, percent: u8) {
         let label = match channel {
@@ -390,13 +394,13 @@ impl SettingsUi {
             Vector2::ZERO,
             26,
         );
-        let music_percent = Self::volume_row(
+        let (music_percent, music) = Self::volume_row(
             &mut parent,
             "Music",
             "音乐",
             &root.callable("on_music_volume"),
         );
-        let effects_percent = Self::volume_row(
+        let (effects_percent, effects) = Self::volume_row(
             &mut parent,
             "Effects",
             "音效",
@@ -412,23 +416,81 @@ impl SettingsUi {
         );
         close.set_z_index(0);
         close.set_custom_minimum_size(Vector2::new(300., 48.));
+        let mut save = button(
+            &mut parent,
+            "SaveExit",
+            "保存并退出游戏",
+            Vector2::ZERO,
+            Vector2::ZERO,
+            &root.callable("on_save_exit"),
+        );
+        let mut leave = button(
+            &mut parent,
+            "DiscardExit",
+            "放弃本次进度并退出",
+            Vector2::ZERO,
+            Vector2::ZERO,
+            &root.callable("on_discard_exit"),
+        );
+        for b in [&mut save, &mut leave] {
+            b.set_z_index(0);
+            b.set_custom_minimum_size(Vector2::new(300., 48.));
+            b.hide();
+        }
+        let mut failure = text(
+            &mut parent,
+            "SaveError",
+            "",
+            Vector2::ZERO,
+            Vector2::ZERO,
+            18,
+        );
+        failure.add_theme_color_override("font_color", Color::from_rgb(1., 0.66, 0.45));
+        failure.hide();
         overlay.hide();
         Self {
             overlay,
+            save,
+            leave,
+            failure,
+            sliders: [music, effects],
             resume: close,
             music_percent,
             effects_percent,
         }
     }
+    pub(crate) fn volume(&self) -> [u8; 2] {
+        self.sliders.each_ref().map(|s| s.get_value().round() as u8)
+    }
+    pub(crate) fn restore_volume(&mut self, volume: [u8; 2]) {
+        for (s, v) in self.sliders.iter_mut().zip(volume) {
+            s.set_value_no_signal(f64::from(v));
+        }
+        self.set_percent(VolumeChannel::Music, volume[0]);
+        self.set_percent(VolumeChannel::Effects, volume[1]);
+    }
+    pub(crate) fn save_failed(&mut self, reason: &str) {
+        self.failure
+            .set_text(&format!("未能保存，游戏仍在运行。\n{reason}"));
+        self.failure.show();
+        self.leave.show();
+        self.overlay.show();
+    }
+    pub(crate) fn can_discard(&self) -> bool {
+        self.is_open() && self.leave.is_visible()
+    }
     pub(crate) fn move_to_world(&mut self, hud: &Gd<godot::classes::Node>) {
         self.overlay.reparent(hud);
         self.resume.set_text("继续探索");
+        self.save.show();
     }
     pub fn is_open(&self) -> bool {
         self.overlay.is_visible()
     }
     pub fn toggle(&mut self) {
         let show = !self.is_open();
+        self.leave.hide();
+        self.failure.hide();
         self.overlay.set_visible(show);
         if show && let Some(mut parent) = self.overlay.get_parent() {
             parent.move_child(&self.overlay, -1);

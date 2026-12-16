@@ -117,10 +117,28 @@ try {
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/duel_audit.gd','--quit-after','600') 'duel-audit.log' 'DUEL_AUDIT_PASS'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/opening_duel.gd','--quit-after','1200') 'opening-duel.log' 'OPENING_DUEL_PASS'
 Invoke-Check $GodotEngine @('--headless','--path','.','--fixed-fps','60','--script','res://tests/tanggu_world.gd','--quit-after','4700') 'tanggu-world.log' 'TANGGU_WORLD_PASS'
+Invoke-Check $GodotEngine @('--headless','--path','.','--fixed-fps','60','--script','res://tests/tanggu_life.gd','--quit-after','4700') 'tanggu-life.log' 'TANGGU_LIFE_PASS'
+Invoke-Check $GodotEngine @('--headless','--path','.','--fixed-fps','60','--script','res://tests/tanggu_residents.gd','--quit-after','2300') 'tanggu-residents.log' 'TANGGU_RESIDENTS_PASS'
+# Each phase boots a fresh process with its own test-only save namespace, never user saves.
+$previousId=$env:SHANHAI_SAVE_TEST_ID
+$previousPhase=$env:SHANHAI_SAVE_PHASE
+try {
+    $env:SHANHAI_SAVE_TEST_ID='case'+[guid]::NewGuid().ToString('N')
+    foreach ($phase in @('first','Fishing','Tea','Herbs','Silk','Fruit','recover')) {
+        $env:SHANHAI_SAVE_PHASE=$phase
+        $logName="save-$phase.log"
+        Invoke-Check $GodotEngine @('--headless','--path','.','--fixed-fps','60','--script','res://tests/tanggu_save.gd','--quit-after','1800') $logName "TANGGU_RESUME_PASS $phase"
+        if (!(Select-String -LiteralPath (Join-Path $logDir $logName) -Pattern '^TANGGU_SAVE generation=')) { throw "No save committed: $phase" }
+    }
+} finally {
+    $env:SHANHAI_SAVE_TEST_ID=$previousId
+    $env:SHANHAI_SAVE_PHASE=$previousPhase
+}
 if ($Render) {
     $env:SHANHAI_WORLD_CAPTURE='1'
     foreach ($size in @('1280x720','1600x900','1920x1080','1280x800')) {
         Invoke-Check $GodotEngine @('--path','.','--resolution',$size,'--fixed-fps','60','--script','res://tests/tanggu_world.gd','--quit-after','4700') "tanggu-$size.log" 'TANGGU_WORLD_PASS'
+        Invoke-Check $GodotEngine @('--path','.','--resolution',$size,'--fixed-fps','60','--script','res://tests/tanggu_life.gd','--quit-after','4700') "tanggu-life-$size.log" 'TANGGU_LIFE_PASS'
     }
     Remove-Item Env:SHANHAI_WORLD_CAPTURE -ErrorAction SilentlyContinue
     $env:SHANHAI_DUEL_CAPTURE='1'

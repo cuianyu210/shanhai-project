@@ -1291,18 +1291,315 @@ def room(key):
     save(key, 0.93)
 
 
+def profile(idx, x, b, head, side, walk, robe, hair, raised=False):
+    """Draw one side view in local coordinates, including gait and far arm."""
+    mid, hi, shade = robe
+
+    def pt2(a, h):
+        return x + side * a, head + h
+
+    def shape(points, c):
+        poly([pt2(*p) for p in points], c)
+
+    def brush(points, c, w=0.55):
+        stroke([pt2(*p) for p in points], c, w)
+
+    def spot(a, h, w, r, c):
+        oval(*pt2(a, h), w, r, c)
+
+    foot = b - head
+    young = idx in (1, 3, 5)
+    elder = idx in (2, 6)
+    for depth in [-1, 1]:
+        shift = depth * (walk * 5.9 if walk else 2.45)
+        lift = 1.25 if walk * depth < 0 else 0
+        yy = foot - 1 - lift - (0.9 if depth < 0 else 0)
+        brush([(depth * 2, foot - 12), (shift, yy - 2)], ink, 3.6)
+        spot(shift + 1, yy, 2.85, 1.38, ink)
+        brush([(shift - 1, yy + 1), (shift + 3.4, yy + 1)], wood, 0.52)
+        brush([(shift - 1, yy - 3), (shift + 1, yy - 3)], pale, 0.7)
+    # A narrow shoulder and an oblique collar, not a front-facing torso with a single eye.
+    arm = 6 + 3.5 * walk
+    brush([(2, 9), (arm, 18)], shade, 5)
+    spot(arm + 1, 19, 1.4, 2, "#dc9b72")
+    shape(
+        [
+            (-5, 7),
+            (2, 6),
+            (5, 9),
+            (4, 17),
+            (7, foot - 5),
+            (2, foot - 3),
+            (-10, foot - 5),
+            (-5, 16),
+        ],
+        ink,
+    )
+    shape(
+        [
+            (-4, 8),
+            (4, 10),
+            (3, 16),
+            (6, foot - 6),
+            (0, foot - 4),
+            (-8, foot - 6),
+            (-4, 16),
+        ],
+        mid,
+    )
+    shape([(-4, 12), (0, 16), (-4, foot - 5), (-8, foot - 6), (-4, 15)], shade)
+    brush([(2, 7), (4, 10), (1, 15)], cream, 1.1)
+    brush([(3, 17), (5, foot - 6)], hi, 0.72)
+    brush([(-9, foot - 6), (1, foot - 4), (6, foot - 6)], gold, 0.7)
+    brush([(-5, 16), (4, 16)], wood, 2.5)
+    spot(4, 16, 1.3, 1.3, gold)
+    if not raised:
+        shift = -walk * 4
+        shape([(-4, 8), (0, 9), (shift + 3, 19), (shift - 4, 22), (-6, 13)], shade)
+        brush([(-3, 9), (-3, 13), (shift - 1, 19)], mid, 4.8)
+        brush([(-5, 9), (-5, 13), (shift - 3, 20)], hi, 0.74)
+        brush([(shift - 4, 20), (shift + 2, 18)], gold, 0.84)
+        spot(shift + 1, 20, 1.25, 1.6, "#ebb283")
+    if idx == 0:
+        shape(
+            [
+                (-4, 6),
+                (-11, 9 + walk),
+                (-18, 8 + walk),
+                (-13, 12),
+                (-16, 15),
+                (-8, 12),
+                (-4, 8),
+            ],
+            red,
+        )
+        brush([(-4, 7), (-10, 10 + walk), (-16, 10 + walk)], "#e87b46", 0.9)
+        brush([(-5, 7), (1, 8), (5, 6)], "#c5442a", 2.3)
+    # Distinct forehead, nose, lower lip and jaw. The silhouette is mirrored at source.
+    spot(-0.8, -1, 6.8, 7.4, hair)
+    face = [
+        (-2.3, -3.1),
+        (3.6, -5.3),
+        (5.8, -3.2),
+        (6.25, -0.5),
+        (6, 0.8),
+        (6.65 if young else 7.35, 2.24),
+        (6, 2.85),
+        (5.65, 4.9),
+        (4.15, 6.15 if young else 6.5),
+        (1.8, 6.2),
+        (-1, 4.5),
+        (-3.3, 2.3),
+    ]
+    shape(face, "#edb982")
+    brush(face[2:11], "#52342d", 0.54)
+    shape(
+        [
+            (0, -2),
+            (4.3, -4),
+            (5.5, -2.3),
+            (5.9, 0.4),
+            (5.25, 2.2),
+            (3.8, 4.2),
+            (0.3, 3.3),
+        ],
+        "#ffdbab",
+    )
+    brush([(2.3, -0.55), (3.45, -0.9), (5.05, -0.65)], hair, 0.7 if elder else 0.43)
+    brush([(2.55, 0.5), (3.8, 0.6), (5.0, 0.91)], ink, 0.56)
+    spot(4.06, 1.32, 0.65, 0.64 if elder else 0.86, "#342326")
+    spot(4.28, 1.12, 0.2, 0.19, cream)
+    if elder:
+        brush([(2.15, 1.88), (3.4, 2.28)], "#b57856", 0.36)
+    brush(
+        [(3.94, 3.82 if young else 4.18), (4.65, 4.22), (5.57, 4.06)], "#9a4436", 0.47
+    )
+    spot(2.5, 2.85, 0.94, 0.35, "#e8997c")
+    # Swept fringe, temple, ear and gathered nape.
+    shape(
+        [
+            (-6, -4),
+            (-4, -7),
+            (1, -8.5),
+            (5, -6.8),
+            (7, -2),
+            (4, -3.1),
+            (3.7, -1.45),
+            (1, -3.3),
+            (0.6, 0.7),
+            (-0.7, 3),
+            (-1, 5),
+            (-3, 6),
+            (-6, 2),
+        ],
+        hair,
+    )
+    spot(-1.34, 1.9, 1.12, 1.45, "#d68e65")
+    spot(-1.2, 1.7, 0.91, 1.15, "#f5c894")
+    brush([(-2, 2.1), (-1.6, 1.25), (-0.8, 1.5)], "#b26d52", 0.33)
+    brush([(0.45, -2), (0.4, 2), (-0.7, 4.4)], hair, 0.88)
+    shape([(-7, 0), (-4, 1), (-3, 7), (-7, 11), (-5, 7)], hair)
+    if idx in (1, 3):
+        shape([(-6, -2), (-2.45, 1), (-2.15, 8), (-5, 14), (-4.5, 8), (-8, 12)], hair)
+        brush([(-1.25, 3), (-1.25, 4.75)], gold, 0.52)
+        spot(-1.25, 4.8, 0.58, 0.79, "#89cfbc")
+    for h in [-3.5, -2.2]:
+        brush([(-6, h + 1), (-4, h - 1), (0, h - 3), (3, h - 2)], "#62505a", 0.42)
+    if elder:
+        shape([(1, 5), (4.6, 6), (5.5, 4.5), (5.2, 8.7), (2, 7.5)], hair)
+    if idx in (2, 4, 6):
+        shape([(-11, -2), (-2, -11), (10, -4), (5, -2), (-5, -1)], ink)
+        shape([(-10, -3), (-2, -10), (9, -4), (-3, -2)], "#976843")
+        for i in range(-8, 9, 2):
+            brush([(-2, -10), (i, -3.8)], gold, 0.45)
+        brush([(-10, -2), (-3, -2), (9, -4)], pale, 0.71)
+    else:
+        spot(-3, -9, 3.43, 3.45, ink)
+        spot(-3, -9.6, 2.35, 1.85, "#403640")
+        brush([(-6, -6.9), (-1, -8.3)], red if idx == 0 else gold, 1.32)
+        brush([(-8, -7.5), (0.8, -9.2)], gold, 0.5)
+        spot(-7.6, -7.5, 1.18, 1.18, "#87c6b2")
+        if idx in (1, 3):
+            spot(-5, -4.5, 1.9, 1.9, red)
+            spot(-5, -4.5, 0.83, 0.83, gold)
+
+
+def life_art():
+    """Ten plot frames. Reserve the bottom centre for the actor's feet."""
+    canvas(400, 46)
+    for f in range(10):
+        x = 20 + 40 * f
+        wet = f in [3, 5, 7]
+        y = 30
+        shape = [
+            (x - 17, y - 12),
+            (x - 10, y - 14),
+            (x + 16, y - 13),
+            (x + 18, y + 11),
+            (x + 13, y + 13),
+            (x - 17, y + 12),
+        ]
+        poly(shape, "#664c35")
+        stroke(shape + [shape[0]], "#d4ad65", 0.76)
+        for r in range(4):
+            v = y - 10 + r * 6
+            line(x - 15, v + 1, x + 15, v + 1, "#47382f" if wet else "#95653e", 5)
+            line(x - 14, v, x + 14, v, "#6a5143" if wet else "#bd8a58", 2)
+            for _ in range(23):
+                xx = x + u(-15, 14)
+                yy = v + u(-1, 2)
+                line(
+                    xx,
+                    yy,
+                    xx + u(0.3, 1.6),
+                    yy + 0.2,
+                    pick(["#4c3d2f", "#967250", "#ca975e"]) if not wet else "#60706b",
+                    0.4,
+                )
+        if f == 0:
+            for _ in range(24):
+                xx = x + u(-14, 14)
+                yy = y + u(-10, 10)
+                line(
+                    xx,
+                    yy,
+                    xx + u(-3, 3),
+                    yy - u(1, 5),
+                    pick(["#a3a65c", "#676a42", "#ecb459"]),
+                    0.8,
+                )
+        elif f >= 2:
+            for dx, dy in [(-7, -4), (7, -4), (-7, 7), (7, 7)]:
+                xx = x + dx
+                yy = y + dy
+                if f == 8:
+                    for j in range(6):
+                        t = j * math.pi / 3
+                        oval(
+                            xx + math.sin(t) * 4,
+                            yy - 3 + math.cos(t) * 3,
+                            3.2,
+                            3.2,
+                            "#375a39",
+                        )
+                        oval(
+                            xx + math.sin(t) * 4,
+                            yy - 4 + math.cos(t) * 3,
+                            2.9,
+                            2.9,
+                            "#84b653",
+                        )
+                    oval(xx, yy - 6, 3, 4, "#c6db75")
+                    line(xx, yy - 3, xx + 1, yy - 8, cream, 1)
+                else:
+                    for j in (-1, 1):
+                        n = 6 if f < 6 else 12
+                        poly(
+                            [(xx, yy), (xx + 4 * j, yy - n), (xx + j, yy - 2)],
+                            "#c1c75c" if j > 0 else "#5f983c",
+                        )
+                        line(xx, yy, xx + j * 4, yy - n, "#6a8b39", 0.45)
+                    if f == 9:
+                        line(xx, yy, xx - 2, yy - 18, gold, 0.93)
+                        for i in range(5):
+                            oval(
+                                xx - 2 + i * 0.65,
+                                yy - 18 + i * 1.75,
+                                1.84,
+                                1.52,
+                                "#a14223",
+                            )
+                            oval(
+                                xx - 2 + i * 0.65,
+                                yy - 18 + i * 1.75,
+                                1.2,
+                                0.87,
+                                "#f79034",
+                            )
+        if wet:
+            poly([(x + 12, y + 4), (x + 9, y + 9), (x + 15, y + 9)], "#90e0dd")
+            oval(x + 12, y + 9, 2.9, 2.6, "#90e0dd")
+        if f >= 8:
+            motif(x + 12, 11, 5)
+    save("fields", 0.54)
+    canvas(42, 34)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = 21 + sx * 19, 17 + sy * 15
+            for c, r in [(ink, 2.4), ("#fff0a4", 1.24)]:
+                stroke([(x - sx * 7, y), (x, y), (x, y - sy * 6)], c, r)
+    save("field_focus", 0)
+    canvas(96, 48)
+    for i, label in enumerate(["田", "市", "钓", "宿"]):
+        x = 12 + i * 24
+        oval(x, 15, 9.5, 9.5, ink)
+        ring(x, 15, 8.6, gold, 0.8)
+        poly([(x - 3, 25), (x, 29), (x + 3, 25)], gold)
+        d.text(
+            pt(x, 15),
+            label,
+            font=ImageFont.truetype("C:/Windows/Fonts/simkai.ttf", S * 12),
+            anchor="mm",
+            fill=cream,
+        )
+    save("life_signs", 0.17)
+
+
+ROBES = [
+    ("#226564", "#90d5b1", "#142e39"),
+    ("#ad4833", "#edb079", "#501f24"),
+    ("#875f42", "#dec68d", "#35272b"),
+    ("#684b54", "#d99873", "#432b38"),
+    ("#4c7770", "#96beab", "#233c42"),
+    ("#ad7236", "#ffd279", "#6c3a23"),
+    ("#61705b", "#c2b780", "#2f403b"),
+]
+
+
 def actor(idx):
     # Layered ink silhouettes; facing and gait are built independently of combat assets.
     canvas(160, 224)
-    mid, hi, shade = [
-        ("#226564", "#90d5b1", "#142e39"),
-        ("#ad4833", "#edb079", "#501f24"),
-        ("#875f42", "#dec68d", "#35272b"),
-        ("#684b54", "#d99873", "#432b38"),
-        ("#4c7770", "#96beab", "#233c42"),
-        ("#ad7236", "#ffd279", "#6c3a23"),
-        ("#61705b", "#c2b780", "#2f403b"),
-    ][idx]
+    mid, hi, shade = ROBES[idx]
     hair = "#202032" if idx not in (2, 6) else "#4d4843"
     skin = "#e2b589"
     for face in range(4):
@@ -1322,11 +1619,14 @@ def actor(idx):
 
             oval(x, b, 13, 3, "#10162355")
             oval(x, b, 8, 2, "#111c2566")
+            if side:
+                profile(idx, x, b, head, side, walk, (mid, hi, shade), hair)
+                continue
             for i in (-1, 1):
-                xx = x + (i * walk * 5 if side else i * 3)
-                yy = b + (0 if side else i * walk * 2)
+                xx = x + i * 3
+                yy = b + i * walk * 2
                 line(x + i * 3, b - 14, xx, yy - 2, ink, 4.3)
-                oval(xx + side, yy - 2, 3.3, 1.6, ink)
+                oval(xx, yy - 2, 3.3, 1.6, ink)
                 line(xx - 1, yy - 5, xx + 2, yy - 5, pale, 0.45)
             # Robes have an offset hem, long sleeves and a silk sash.
             fill(
@@ -1389,7 +1689,7 @@ def actor(idx):
             if not idx:
                 fill([(-6, 5), (5, 4), (6, 8), (0, 10), (-7, 8)], red)
                 path([(-6, 5), (2, 7), (4, 6)], "#f89655", 1)
-                s = -side or 1
+                s = 1
                 fill(
                     [
                         (4 * s, 7),
@@ -1407,10 +1707,10 @@ def actor(idx):
             oval(x, head, 5.9, 7.4, hair)
             oval(x, head - 3, 6.1, 5.8, hair)
             if face != 3:
-                z = x + side * 1.4
+                z = x
                 oval(z, head + 1.55, 4.65, 5.52, "#a67554")
                 oval(z - 0.25, head + 1.3, 4.22, 5, skin)
-                for i in [side] if side else [-1, 1]:
+                for i in [-1, 1]:
                     line(z + i * 1.1, head + 0.75, z + i * 3.5, head + 0.17, ink, 0.6)
                     oval(z + i * 2.25, head + 1.8, 0.63, 0.81, ink)
                 line(z - 0.7, head + 4.65, z + 1.1, head + 4.6, "#904f3e", 0.42)
@@ -1501,7 +1801,9 @@ def scene(key, data):
     text.append(
         f'[node name="Shadows" type="Sprite2D" parent="."]\nscale = Vector2({1 / S}, {1 / S})\ncentered = false\ntexture = ExtResource("shadow")\nz_index = -1'
     )
-    (SCENES / (key + ".tscn")).write_text("\n\n".join(text) + "\n", "utf8")
+    (SCENES / (key + ".tscn")).write_text(
+        "\n\n".join(text) + "\n", "utf8", newline="\n"
+    )
 
 
 if __name__ == "__main__":
@@ -1518,5 +1820,6 @@ if __name__ == "__main__":
             room(key)
     for i in range(7):
         actor(i)
+    life_art()
     for name, data in MAPS.items():
         scene(name, data)

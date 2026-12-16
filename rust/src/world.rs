@@ -1,5 +1,8 @@
 //! Persistent component data. Coordinates are logical map units at the feet, not screen pixels.
+pub mod life;
+pub mod save;
 use crate::battle_flow::{BattleOutcome, PrologueBranch};
+use life::{Focus, Life, LifeKey, Panel};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -62,6 +65,46 @@ struct Resident {
     route: Vec<Point>,
     #[serde(default)]
     wander: bool,
+    #[serde(default)]
+    work: Option<Work>,
+}
+#[derive(Deserialize, Clone, Copy)]
+struct Work {
+    stop: usize,
+    action: Activity,
+    seconds: f32,
+}
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Activity {
+    Read,
+    Water,
+    Sort,
+    Fish,
+    Count,
+    Mend,
+}
+impl Activity {
+    pub fn caption(self) -> &'static str {
+        match self {
+            Self::Read => "读信",
+            Self::Water => "汲水",
+            Self::Sort => "分拣桑果",
+            Self::Fish => "垂钓",
+            Self::Count => "数太阳",
+            Self::Mend => "补网",
+        }
+    }
+    pub fn asset(self) -> &'static str {
+        match self {
+            Self::Read => "read",
+            Self::Water => "water",
+            Self::Sort => "sort",
+            Self::Fish => "fish",
+            Self::Count => "count",
+            Self::Mend => "mend",
+        }
+    }
 }
 #[derive(Deserialize)]
 struct Sight {
@@ -96,6 +139,8 @@ impl Pose {
     }
 }
 struct Patrol {
+    work: Option<Work>,
+    work_left: f32,
     seed: u32,
     route: Vec<Point>,
     next: usize,
@@ -121,11 +166,15 @@ pub enum Event {
     Entered(String),
     Talking(String),
     Dismissed,
+    VillageAction(Option<Focus>, Panel),
 }
 pub struct World {
     maps: BTreeMap<String, Map>,
     ecs: Entities,
     talking: Option<String>,
+    life: Life,
+    last_arrival: Option<save::Arrival>,
+    arrival_left: f32,
     pub lock: f32,
     events: Vec<Event>,
 }
@@ -216,6 +265,8 @@ impl World {
                     .iter()
                     .any(|&p| !map.clear(p) || map.door(p).is_some())
                 || r.look > 6
+                || r.work
+                    .is_some_and(|j| j.stop >= r.route.len() || !(1.0..=10.).contains(&j.seconds))
             {
                 return Err(format!("invalid resident {}", r.id));
             }
@@ -224,10 +275,16 @@ impl World {
             ecs.brains.insert(
                 r.id.clone(),
                 Patrol {
+                    work: r.work,
+                    work_left: 0.,
                     seed: u32::from(r.look) + 1,
                     route: r.route,
                     next: 0,
-                    pause: 0.,
+                    pause: if r.work.is_some_and(|j| j.stop == 0) {
+                        f32::from(r.look) * 0.48
+                    } else {
+                        0.
+                    },
                     wander: r.wander,
                 },
             );
@@ -259,6 +316,9 @@ impl World {
             maps,
             ecs,
             talking: None,
+            life: Life::default(),
+            last_arrival: None,
+            arrival_left: 0.,
             lock: 0.,
             events: vec![Event::Entered("inn".into())],
         })
@@ -280,6 +340,20 @@ impl World {
     }
     pub fn player(&self) -> Point {
         self.ecs.poses[HERO].feet
+    }
+    pub fn activity(&self, id: &str) -> Option<(Activity, f32)> {
+        let b = self.ecs.brains.get(id)?;
+        let job = b.work?;
+        (b.work_left > 0.).then(|| (job.action, 1. - b.work_left / job.seconds))
+    }
+    // Complete whole gesture cycles, at least 30 frames per second (36 frames per loop).
+    pub(crate) fn work_cycles(&self, id: &str) -> f32 {
+        self.ecs.brains[id]
+            .work
+            .map_or(1., |j| (j.seconds * 30. / 36.).ceil())
+    }
+    pub(crate) fn assigned_work(&self, id: &str) -> Option<Activity> {
+        Some(self.ecs.brains.get(id)?.work?.action)
     }
     pub fn actors(&self) -> impl Iterator<Item = (&str, &Pose, u8)> {
         self.ecs
@@ -309,8 +383,46 @@ impl World {
                     .map(|(id, _)| id)
             })
     }
+    pub fn life(&self) -> &Life {
+        &self.life
+    }
+    pub fn focus(&self) -> Option<Focus> {
+        Life::focus(self.map_id(), self.player())
+    }
+    pub fn life_key(&mut self, key: LifeKey) {
+        if self.lock > 0. || self.talking.is_some() {
+            return;
+        }
+        self.end_arrival();
+        match key {
+            LifeKey::Switch => self.life.select(),
+            LifeKey::BuyFirst => self.life.buy(0),
+            LifeKey::BuySecond => self.life.buy(1),
+            LifeKey::Guide if self.life.panel == Panel::Guide => {
+                self.life.dismiss();
+            }
+            LifeKey::Guide if !self.life.modal() => {
+                self.life.clear_notice();
+                self.life.panel = Panel::Guide;
+            }
+            _ => {}
+        }
+    }
     pub fn prompt(&self) -> Option<String> {
+        if self.life.modal() {
+            return None;
+        }
+        if let Some(f) = self.focus() {
+            return Some(self.life.prompt(f));
+        }
         let id = self.nearby()?;
+        if let Some((job, _)) = self.activity(id) {
+            return Some(format!(
+                "E  交谈 · {}（{}）",
+                self.ecs.voices[id].name,
+                job.caption()
+            ));
+        }
         let action = if self.ecs.sights.contains_key(id) {
             "查看"
         } else {
@@ -322,6 +434,10 @@ impl World {
         self.talking.as_ref().map(|id| &self.ecs.voices[id])
     }
     pub fn dismiss(&mut self) -> bool {
+        self.end_arrival();
+        if self.life.dismiss() {
+            return true;
+        }
         if let Some(id) = self.talking.take() {
             if let Some(queue) = self.ecs.replies.get_mut(&id)
                 && let Some(next) = queue.pop_front()
@@ -336,10 +452,22 @@ impl World {
         }
     }
     pub fn interact(&mut self) {
-        if self.lock <= 0.
-            && self.talking.is_none()
-            && let Some(id) = self.nearby().map(str::to_owned)
-        {
+        if self.lock > 0. || self.talking.is_some() {
+            return;
+        }
+        self.end_arrival();
+        let focus = self.focus();
+        if self.life.modal() || focus.is_some() {
+            let panel = self.life.panel;
+            self.events.push(Event::VillageAction(focus, panel));
+            self.life.use_action(focus);
+            if panel == Panel::Rest {
+                self.lock = 0.32;
+            }
+            return;
+        }
+        self.life.clear_notice();
+        if let Some(id) = self.nearby().map(str::to_owned) {
             self.events.push(Event::Talking(id.clone()));
             self.talking = Some(id);
         }
@@ -354,7 +482,12 @@ impl World {
                 self.lock = (self.lock - dt).max(0.);
                 continue;
             }
-            if self.talking.is_some() {
+            if dir != [0.; 2] {
+                self.end_arrival();
+            }
+            self.arrival_left = (self.arrival_left - dt).max(0.);
+            self.life.tick(dt);
+            if self.talking.is_some() || (self.life.modal() && self.life.panel != Panel::Fishing) {
                 for p in self.ecs.poses.values_mut() {
                     p.walking = false;
                 }
@@ -384,7 +517,12 @@ impl World {
                 let p = self.ecs.poses.get_mut(id).unwrap();
                 if let Some(brain) = self.ecs.brains.get_mut(id) {
                     let q = brain.route[brain.next];
-                    if brain.pause > 0. || brain.route.len() == 1 {
+                    if brain.work_left > 0. {
+                        brain.work_left = (brain.work_left - dt).max(0.);
+                        p.walking = false;
+                        continue;
+                    }
+                    if brain.pause > 0. {
                         brain.pause = (brain.pause - dt).max(0.);
                         p.walking = false;
                         continue;
@@ -392,6 +530,18 @@ impl World {
                     if distance(p.feet, q) < 1. {
                         // Local wandering never consumes battle RNG.
                         brain.seed = brain.seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                        if let Some(work) = brain.work
+                            && work.stop == brain.next
+                        {
+                            brain.work_left = work.seconds;
+                            p.facing = 2;
+                        }
+                        if brain.route.len() == 1 {
+                            // Stationary hosts alternate between their own work and greeting visitors.
+                            brain.pause = 2. + (brain.seed % 3000) as f32 / 1000.;
+                            p.walking = false;
+                            continue;
+                        }
                         let skip = if brain.wander {
                             (brain.seed >> 16) as usize % (brain.route.len() - 1)
                         } else {
@@ -421,7 +571,8 @@ impl World {
                     }
                 } else {
                     let old_y = p.feet[1];
-                    motion(p, map, dir, 100., dt, &occupied, false);
+                    let input = if self.life.modal() { [0.; 2] } else { dir };
+                    motion(p, map, input, 100., dt, &occupied, false);
                     // Crossing a doorstep sideways must not pull the player indoors.
                     if let Some(d) = map.door(p.feet)
                         && match d.direction {

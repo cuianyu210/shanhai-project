@@ -27,7 +27,9 @@ With one card left on Jinwu’s counter, the attack comes **between** your cards
 
 ## Playing the prologue
 
-The guided tutorial flows into a fresh duel. Each form has a 20-card deck and six combos. After either ending you wake at an inn in the Tanggu region. Walk with WASD, walk north into doorways and south to leave, talk with E and use Esc to dismiss dialogue or adjust volume. Visit the inn, a family home, the herb shop, the weaving workshop and the fishing cottage. Only the village is open; progress is not saved.
+The guided tutorial flows into a fresh duel. Each form has a 20-card deck and six combos. After either ending you wake at an inn in the Tanggu region. Walk with WASD, walk north into doorways and south to leave, talk with E and use Esc to dismiss dialogue or adjust volume. Visit the inn, a family home, the herb shop, the weaving workshop and the fishing cottage. After reaching Tanggu, use Esc → 保存并退出游戏 (Save and Quit) or close the window normally. The next launch resumes your progress during a different village activity. Move to take control immediately. The opening duel does not support mid-battle saves.
+
+**A day in Tanggu:** Press B for the bag and guide. South of the inn, stand on a plot and press E to till, sow and water; Q switches seeds. Refill at the well. Confirm rest at the inn bed and harvest watered cabbage the next morning. At the eastern riverbank, press E to cast and again in the green or gold band to reel in. At the blue awning east of the well, press E to open the market, E to sell the harvest and fish, or 1 / 2 to buy seeds.
 
 - Drag a targeted attack onto Jinwu. Drag other cards to the center. Right-click to cancel.
 - Press **F1** for combos and **Esc** for audio settings. Opening a panel does not pause the combo timer.

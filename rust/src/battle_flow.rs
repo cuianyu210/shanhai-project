@@ -8,7 +8,7 @@ pub enum OutcomeReason {
     AllyEscaped,
     EnemyEscaped,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, serde::Deserialize)]
 pub enum PrologueBranch {
     Rescue,
     Nightmare,

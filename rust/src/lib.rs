@@ -29,6 +29,7 @@ mod hand_ui;
 mod move_list_ui;
 mod pile_ui;
 mod presentation;
+mod save_store;
 mod status_ui;
 pub mod targeting;
 pub mod tutorial;
@@ -52,6 +53,8 @@ struct ShanhaiProject {
     view: Option<presentation::BattleView>,
     session: Option<GameSession>,
     village: Option<world_view::WorldView>,
+    saves: Option<save_store::Store>,
+    exiting: bool,
     log: Option<DiagnosticLog>,
     engine_log: Option<Gd<Logger>>,
     advisor: Option<advisor::AdvisorFeed>,
@@ -87,6 +90,8 @@ impl INode2D for ShanhaiProject {
             view: None,
             session: None,
             village: None,
+            saves: None,
+            exiting: false,
             log: None,
             engine_log: None,
             advisor: None,
@@ -167,6 +172,31 @@ impl INode2D for ShanhaiProject {
             Err(err) => godot_warn!("Diagnostic log unavailable; battle continues: {err}"),
         }
         let mut root = self.to_gd().upcast::<Node2D>();
+        self.saves = save_store::Store::for_launch();
+        if let Some(store) = &mut self.saves {
+            match store.load() {
+                Ok(Some((session, volume))) => {
+                    self.session = Some(session);
+                    let mut room =
+                        root.get_node_as::<godot::classes::Control>("StageLayer/CombatRoom");
+                    let mut settings = guidance_ui::SettingsUi::new(&mut room, &root);
+                    settings.restore_volume(volume);
+                    self.enter_world(settings);
+                    return;
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    let message = format!("{e}\n{}", Os::singleton().get_user_data_dir());
+                    godot_warn!("{message}");
+                    if godot::classes::DisplayServer::singleton().get_name() != "headless" {
+                        Os::singleton().alert(&message);
+                    }
+                    self.base_mut().set_process(false);
+                    self.base().get_tree().quit_ex().exit_code(2).done();
+                    return;
+                }
+            }
+        }
         self.view = Some(presentation::BattleView::new(&mut root, &self.battle));
         if let Some(view) = &mut self.view {
             view.enable_diagnostics(self.log.clone());
@@ -280,13 +310,28 @@ impl INode2D for ShanhaiProject {
     fn input(&mut self, event: Gd<godot::classes::InputEvent>) {
         if let Some(v) = &self.village {
             if event.is_pressed() && !event.is_echo() {
-                if event.is_action_pressed("explore_talk") && !v.settings.is_open() {
-                    let s = self.session.as_mut().unwrap();
-                    if s.flow == GameFlow::Explore {
-                        s.world.interact();
-                    }
-                } else if event.is_action_pressed("ui_cancel") {
+                use world::life::LifeKey;
+                if event.is_action_pressed("ui_cancel") {
                     self.on_settings();
+                } else if !v.settings.is_open()
+                    && let Some(s) = &mut self.session
+                    && s.flow == GameFlow::Explore
+                {
+                    if event.is_action_pressed("explore_talk") {
+                        s.world.interact();
+                    } else {
+                        for (action, key) in [
+                            ("life_switch", LifeKey::Switch),
+                            ("life_buy_first", LifeKey::BuyFirst),
+                            ("life_buy_second", LifeKey::BuySecond),
+                            ("life_guide", LifeKey::Guide),
+                        ] {
+                            if event.is_action_pressed(action) {
+                                s.world.life_key(key);
+                                break;
+                            }
+                        }
+                    }
                 }
             }
             return;
@@ -350,6 +395,9 @@ impl INode2D for ShanhaiProject {
                 json!({"notification":format!("{what:?}"),"state":self.battle.diagnostic_state()}),
             );
         }
+        if what == Notice::WM_CLOSE_REQUEST && self.village.is_some() && self.saves.is_some() {
+            self.save_and_exit();
+        }
         if what == godot::classes::notify::CanvasItemNotification::WM_WINDOW_FOCUS_OUT
             && let Some(view) = &mut self.view
         {
@@ -362,6 +410,12 @@ impl ShanhaiProject {
     fn enter_inn(&mut self) {
         self.advisor = None;
         let settings = self.view.take().unwrap().into_world_settings();
+        self.enter_world(settings);
+    }
+    fn enter_world(&mut self, settings: guidance_ui::SettingsUi) {
+        if self.saves.is_some() {
+            self.base().get_tree().set_auto_accept_quit(false);
+        }
         let stage = self
             .base()
             .get_node_as::<godot::classes::Node>("StageLayer");
@@ -380,6 +434,26 @@ impl ShanhaiProject {
         view.render(session, self.base().get_viewport_rect().size, 0.);
         self.village = Some(view);
         self.monitor_seconds = 0.;
+    }
+    fn save_and_exit(&mut self) {
+        if self.exiting {
+            return;
+        }
+        let (Some(v), Some(store), Some(session)) =
+            (&mut self.village, &mut self.saves, &self.session)
+        else {
+            return;
+        };
+        match store.save(session, v.settings.volume()) {
+            Ok(()) => {
+                self.exiting = true;
+                self.base().get_tree().quit();
+            }
+            Err(reason) => {
+                godot_warn!("TANGGU_SAVE_FAILED {reason}");
+                v.settings.save_failed(&reason);
+            }
+        }
     }
     fn advance_world(&mut self, dt: f32) {
         let size = self.base().get_viewport_rect().size;
@@ -440,7 +514,12 @@ impl ShanhaiProject {
     #[func]
     fn test_world_state(&self) -> GString {
         let s = self.session.as_ref().unwrap();
-        json!({"map":s.world.map_id(),"feet":s.world.player(),"talk":s.world.speech(),"branch":s.branch,"regression":s.regression,"actors":s.world.actors().collect::<Vec<_>>()}).to_string().as_str().into()
+        let jobs = s
+            .world
+            .actors()
+            .filter_map(|(id, _, _)| s.world.activity(id).map(|job| (id, job)))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        json!({"jobs":jobs,"arrival":s.world.arrival(),"life":s.world.life(),"focus":s.world.focus(),"map":s.world.map_id(),"feet":s.world.player(),"talk":s.world.speech(),"branch":s.branch,"regression":s.regression,"actors":s.world.actors().collect::<Vec<_>>()}).to_string().as_str().into()
     }
     #[cfg(feature = "test-harness")]
     #[func]
@@ -779,10 +858,29 @@ impl ShanhaiProject {
         }
     }
     #[func]
+    fn on_save_exit(&mut self) {
+        if self.village.as_ref().is_some_and(|v| v.settings.is_open()) {
+            self.save_and_exit();
+        }
+    }
+    #[func]
+    fn on_discard_exit(&mut self) {
+        if self
+            .village
+            .as_ref()
+            .is_some_and(|v| v.settings.can_discard())
+        {
+            self.exiting = true;
+            self.base().get_tree().quit();
+        }
+    }
+    #[func]
     fn on_settings(&mut self) {
         if let Some(v) = &mut self.village {
             let s = self.session.as_mut().unwrap();
-            if s.flow == GameFlow::Explore && s.world.lock <= 0. && !s.world.dismiss() {
+            if v.settings.is_open()
+                || (s.flow == GameFlow::Explore && s.world.lock <= 0. && !s.world.dismiss())
+            {
                 v.settings.toggle();
             }
             return;

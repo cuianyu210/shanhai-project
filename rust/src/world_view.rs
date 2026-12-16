@@ -1,8 +1,12 @@
 //! Godot projection of a persistent Rust village. Map changes only rebuild visual nodes.
+mod life_ui;
 use crate::{
     guidance_ui::SettingsUi,
     ui_common::{rect, text},
-    world::{GameSession, World},
+    world::{
+        GameSession, World,
+        save::{Arrival, INTRO_SECONDS},
+    },
 };
 use godot::{
     classes::{
@@ -11,6 +15,7 @@ use godot::{
     },
     prelude::*,
 };
+use life_ui::LifeUi;
 use std::collections::BTreeMap;
 
 pub struct WorldView {
@@ -20,7 +25,11 @@ pub struct WorldView {
     scenery: Vec<Gd<Sprite2D>>,
     sprites: BTreeMap<String, Gd<Sprite2D>>,
     elapsed: f32,
+    gesture: Option<Gd<Sprite2D>>,
+    workers: BTreeMap<String, Gd<Sprite2D>>,
+    rods: BTreeMap<String, life_ui::Tackle>,
     pub settings: SettingsUi,
+    life: LifeUi,
     title: Gd<Label>,
     hint: Gd<Label>,
     dialog: Gd<ColorRect>,
@@ -39,6 +48,21 @@ fn parchment(parent: &mut Gd<Node>, name: &str, pos: Vector2, size: Vector2) -> 
         Color::from_rgb(0.91, 0.51, 0.28),
     );
     card
+}
+fn gesture(parent: &mut Gd<Node2D>, name: &str, asset: &str, cols: i32, rows: i32) -> Gd<Sprite2D> {
+    let mut sprite = Sprite2D::new_alloc();
+    sprite.set_name(name);
+    sprite.set_texture(&load::<Texture2D>(&format!(
+        "res://images/world/actor_{asset}.png"
+    )));
+    sprite.set_texture_filter(TextureFilter::LINEAR);
+    sprite.set_hframes(cols);
+    sprite.set_vframes(rows);
+    // Baked gesture cells: 56 x 64 world units, feet anchored at (22, 56).
+    sprite.set_offset(Vector2::new(24., -96.));
+    sprite.set_scale(Vector2::splat(0.25));
+    parent.add_child(&sprite);
+    sprite
 }
 impl WorldView {
     pub fn new(mut stage: Gd<Node>, mut settings: SettingsUi) -> Self {
@@ -111,6 +135,7 @@ impl WorldView {
             Vector2::new(110., 32.),
             18,
         );
+        let life = LifeUi::new(&mut ui);
         settings.move_to_world(&ui);
         let mut fade = rect(&mut ui, Vector2::ZERO, Vector2::ZERO, Color::BLACK);
         fade.set_z_index(600);
@@ -121,7 +146,11 @@ impl WorldView {
             scenery: Vec::new(),
             sprites: BTreeMap::new(),
             elapsed: 0.,
+            gesture: None,
+            workers: BTreeMap::new(),
+            rods: BTreeMap::new(),
             settings,
+            life,
             title,
             hint,
             dialog,
@@ -133,6 +162,9 @@ impl WorldView {
     }
     fn load_map(&mut self, w: &World) {
         self.sprites.clear();
+        self.workers.clear();
+        self.rods.clear();
+        self.gesture = None;
         self.scenery.clear();
         if let Some(mut old) = self.map.take() {
             old.hide();
@@ -141,6 +173,7 @@ impl WorldView {
         let mut node = load::<PackedScene>(w.map().scene.as_str()).instantiate_as::<Node2D>();
         node.set_name(w.map_id());
         self.root.add_child(&node);
+        self.life.load_map(&mut node, w.map_id());
         for (i, (kind, _)) in w.props().enumerate() {
             if let Some(prop) = node.try_get_node_as::<Sprite2D>(&format!("{kind}_{i}")) {
                 self.scenery.push(prop);
@@ -158,6 +191,33 @@ impl WorldView {
             sprite.set_offset(Vector2::new(0., -92.));
             node.add_child(&sprite);
             self.sprites.insert(id.to_owned(), sprite);
+            if let Some(job) = w.assigned_work(id) {
+                self.workers.insert(
+                    id.to_owned(),
+                    gesture(&mut node, &format!("Work_{id}"), job.asset(), 6, 6),
+                );
+                if job == crate::world::Activity::Fish {
+                    self.rods.insert(
+                        id.to_owned(),
+                        life_ui::Tackle::new(&mut node, &format!("Rod_{id}")),
+                    );
+                }
+            }
+        }
+        if let Some(action) = w.arrival() {
+            let asset = match action {
+                Arrival::Fishing => None,
+                Arrival::Tea => Some("tea"),
+                Arrival::Herbs => Some("herbs"),
+                Arrival::Silk => Some("silk"),
+                Arrival::Fruit => Some("fruit"),
+            };
+            if let Some(key) = asset {
+                let mut sprite = gesture(&mut node, "Arrival", key, 12, 9);
+                let [x, y] = w.player();
+                sprite.set_position(Vector2::new(x, y));
+                self.gesture = Some(sprite);
+            }
         }
         self.title.set_text(w.map().name.as_str());
         self.current = w.map_id().to_owned();
@@ -192,6 +252,40 @@ impl WorldView {
             offset(size.y, height, y, 0.64),
         ));
         self.root.set_scale(Vector2::splat(scale));
+        // Start close to the activity and ease back to the normal walk camera.
+        // Movement cancels the tableau immediately, including its temporary camera framing.
+        if w.arrival().is_some() {
+            let t = (w.arrival_time() / INTRO_SECONDS).clamp(0., 1.);
+            let weight = 1. - t * t * (3. - 2. * t);
+            let zoom = 1. + 0.52 * weight;
+            let start = self.root.get_position();
+            let mut anchor = Vector2::new(x + 10., y - 22.);
+            if w.arrival() == Some(Arrival::Fishing) {
+                anchor.x += 24.;
+            }
+            let mut pos = (start + anchor * scale).lerp(size * 0.5, weight) - anchor * scale * zoom;
+            for (offset, view, extent) in
+                [(&mut pos.x, size.x, width), (&mut pos.y, size.y, height)]
+            {
+                let gap = view - extent * scale * zoom;
+                *offset = if gap > 0. {
+                    gap * 0.5
+                } else {
+                    offset.clamp(gap, 0.)
+                };
+            }
+            self.root.set_position(pos);
+            self.root.set_scale(Vector2::splat(scale * zoom));
+        }
+        if let Some(gesture) = &mut self.gesture {
+            if w.arrival().is_some() {
+                gesture.set_frame(((w.arrival_time() * 30.) as i32).min(107));
+            } else {
+                gesture.hide();
+                gesture.queue_free();
+                self.gesture = None;
+            }
+        }
         // Keep the player legible under trees and tall roofs without changing Y order.
         for item in &mut self.scenery {
             let origin = item.get_position();
@@ -209,13 +303,30 @@ impl WorldView {
         for (id, p, _) in w.actors() {
             let sprite = self.sprites.get_mut(id).unwrap();
             let [u, v] = p.feet;
+            let work = w.activity(id);
+            if let Some(worker) = self.workers.get_mut(id) {
+                worker.set_visible(work.is_some());
+                if let Some((_, phase)) = work {
+                    worker.set_position(Vector2::new(u, v));
+                    worker.set_frame((phase * 36. * w.work_cycles(id)) as i32 % 36);
+                }
+            }
+            if let Some(rod) = self.rods.get_mut(id) {
+                rod.pose(p.feet, work.map(|(_, phase)| phase * 5.), -17.);
+            }
+            sprite.set_visible(work.is_none() && (id != "hero" || self.gesture.is_none()));
             sprite.set_position(Vector2::new(u, v));
             let frame = if p.walking {
                 (self.elapsed * 9.) as i32 % 4
             } else {
                 0
             };
-            sprite.set_frame(i32::from(p.facing) * 4 + frame);
+            let facing = if id == "hero" && w.life().panel == crate::world::life::Panel::Fishing {
+                2
+            } else {
+                p.facing
+            };
+            sprite.set_frame(i32::from(facing) * 4 + frame);
             let breath = if !p.walking {
                 1.0 + (self.elapsed * 2.4 + u).sin() * 0.012
             } else {
@@ -230,12 +341,15 @@ impl WorldView {
             self.speaker.set_text(t.name.as_str());
             self.sentence.set_text(t.line.as_str());
         }
+        self.life.render(w, size, self.settings.is_open());
         self.hint
-            .set_visible(w.speech().is_none() && !self.settings.is_open());
+            .set_visible(w.speech().is_none() && !self.settings.is_open() && !w.life().modal());
         self.hint
             .set_position(Vector2::new((size.x - 440.) / 2., size.y - 62.));
         let prompt = w.prompt();
-        let hint = if let Some(text) = prompt.as_deref() {
+        let hint = if let Some(action) = w.arrival() {
+            action.caption()
+        } else if let Some(text) = prompt.as_deref() {
             text
         } else if w.map_id() == "inn" {
             "W A S D  移动      E  交互      Esc  设置"
