@@ -32,9 +32,12 @@ mod presentation;
 mod status_ui;
 pub mod targeting;
 pub mod tutorial;
+pub mod world;
+mod world_view;
 use diagnostics::DiagnosticLog;
 use godot::classes::{Engine, InputEventKey, InputEventMouseButton, Logger, Os, ProjectSettings};
 use serde_json::json;
+use world::{GameFlow, GameSession};
 
 struct ShanhaiProjectExtension;
 
@@ -47,6 +50,8 @@ struct ShanhaiProject {
     base: Base<Node2D>,
     battle: combat::DemoCombat,
     view: Option<presentation::BattleView>,
+    session: Option<GameSession>,
+    village: Option<world_view::WorldView>,
     log: Option<DiagnosticLog>,
     engine_log: Option<Gd<Logger>>,
     advisor: Option<advisor::AdvisorFeed>,
@@ -80,6 +85,8 @@ impl INode2D for ShanhaiProject {
             base,
             battle: combat::DemoCombat::new_tutorial(seed),
             view: None,
+            session: None,
+            village: None,
             log: None,
             engine_log: None,
             advisor: None,
@@ -95,6 +102,13 @@ impl INode2D for ShanhaiProject {
     }
 
     fn ready(&mut self) {
+        match GameSession::new() {
+            Ok(session) => self.session = Some(session),
+            Err(e) => {
+                self.stop_invalid_session(&format!("汤谷地图配置错误: {e}"));
+                return;
+            }
+        }
         let content_text =
             godot::classes::FileAccess::get_file_as_string("res://content/opening.json")
                 .to_string();
@@ -165,10 +179,32 @@ impl INode2D for ShanhaiProject {
             );
         }
         godot_print!("SHANHAI_DEMO_READY cards=20 input=mouse state=battle");
+        #[cfg(feature = "test-harness")]
+        if Os::singleton()
+            .get_cmdline_user_args()
+            .as_slice()
+            .iter()
+            .any(|a| *a == "--tanggu")
+        {
+            self.test_enter_village();
+            return;
+        }
         self.advisor = advisor::AdvisorFeed::start();
     }
 
     fn process(&mut self, delta: f64) {
+        if self.village.is_some() {
+            self.advance_world(delta as f32);
+            return;
+        }
+        // Let the last black frame, sound shutdown and diagnostic events complete first.
+        if let Some(outcome) = self.battle.duel.as_ref().and_then(|d| d.outcome())
+            && outcome.branch.is_some()
+        {
+            self.session.as_mut().unwrap().finish_opening(outcome);
+            self.enter_inn();
+            return;
+        }
         let started = std::time::Instant::now();
         let was_tutorial = self.battle.tutorial_state().is_some();
         if let Err(error) = self.battle.advance_time(delta as f32) {
@@ -242,6 +278,19 @@ impl INode2D for ShanhaiProject {
         }
     }
     fn input(&mut self, event: Gd<godot::classes::InputEvent>) {
+        if let Some(v) = &self.village {
+            if event.is_pressed() && !event.is_echo() {
+                if event.is_action_pressed("explore_talk") && !v.settings.is_open() {
+                    let s = self.session.as_mut().unwrap();
+                    if s.flow == GameFlow::Explore {
+                        s.world.interact();
+                    }
+                } else if event.is_action_pressed("ui_cancel") {
+                    self.on_settings();
+                }
+            }
+            return;
+        }
         if let Ok(key) = event.clone().try_cast::<InputEventKey>()
             && matches!(
                 key.get_keycode(),
@@ -310,6 +359,55 @@ impl INode2D for ShanhaiProject {
 }
 
 impl ShanhaiProject {
+    fn enter_inn(&mut self) {
+        self.advisor = None;
+        let settings = self.view.take().unwrap().into_world_settings();
+        let stage = self
+            .base()
+            .get_node_as::<godot::classes::Node>("StageLayer");
+        let mut view = world_view::WorldView::new(stage.clone(), settings);
+        let mut room = stage.get_node_as::<godot::classes::Control>("CombatRoom");
+        room.hide();
+        room.queue_free();
+        let session = self.session.as_ref().unwrap();
+        if let Some(log) = &self.log {
+            log.record(
+                "INFO",
+                "world.awake",
+                json!({"branch":session.branch,"regression":session.regression}),
+            );
+        }
+        view.render(session, self.base().get_viewport_rect().size, 0.);
+        self.village = Some(view);
+        self.monitor_seconds = 0.;
+    }
+    fn advance_world(&mut self, dt: f32) {
+        let size = self.base().get_viewport_rect().size;
+        let session = self.session.as_mut().unwrap();
+        let view = self.village.as_mut().unwrap();
+        if !view.settings.is_open() {
+            let dir = godot::classes::Input::singleton().get_vector(
+                "walk_left",
+                "walk_right",
+                "walk_up",
+                "walk_down",
+            );
+            session.advance([dir.x, dir.y], dt);
+        }
+        for event in session.world.events() {
+            if let Some(log) = &self.log {
+                log.record("INFO", "world.event", json!({"event":event}));
+            }
+        }
+        view.render(session, size, dt);
+        self.monitor_seconds += f64::from(dt);
+        if self.monitor_seconds >= 1. {
+            if let Some(log) = &self.log {
+                log.record("INFO","world.heartbeat",json!({"map":session.world.map_id(),"feet":session.world.player(),"viewport":[size.x,size.y]}));
+            }
+            self.monitor_seconds = 0.;
+        }
+    }
     fn stop_invalid_session(&mut self, message: &str) {
         self.advisor = None;
         self.base_mut().set_process(false);
@@ -330,6 +428,20 @@ impl ShanhaiProject {
 
 #[godot_api]
 impl ShanhaiProject {
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_enter_village(&mut self) {
+        if self.view.is_some() {
+            self.session.as_mut().unwrap().flow = GameFlow::Explore;
+            self.enter_inn();
+        }
+    }
+    #[cfg(feature = "test-harness")]
+    #[func]
+    fn test_world_state(&self) -> GString {
+        let s = self.session.as_ref().unwrap();
+        json!({"map":s.world.map_id(),"feet":s.world.player(),"talk":s.world.speech(),"branch":s.branch,"regression":s.regression,"actors":s.world.actors().collect::<Vec<_>>()}).to_string().as_str().into()
+    }
     #[cfg(feature = "test-harness")]
     #[func]
     fn test_duel_start(&mut self, mode: i64) {
@@ -668,6 +780,13 @@ impl ShanhaiProject {
     }
     #[func]
     fn on_settings(&mut self) {
+        if let Some(v) = &mut self.village {
+            let s = self.session.as_mut().unwrap();
+            if s.flow == GameFlow::Explore && s.world.lock <= 0. && !s.world.dismiss() {
+                v.settings.toggle();
+            }
+            return;
+        }
         if let Some(v) = &mut self.view {
             v.toggle_settings();
         }
@@ -714,12 +833,20 @@ impl ShanhaiProject {
     }
     #[func]
     fn on_music_volume(&mut self, value: f64) {
+        if let Some(v) = &mut self.village {
+            v.settings
+                .set_percent(feedback_audio::VolumeChannel::Music, value.round() as u8);
+        }
         if let Some(view) = &mut self.view {
             view.set_volume(feedback_audio::VolumeChannel::Music, value);
         }
     }
     #[func]
     fn on_effects_volume(&mut self, value: f64) {
+        if let Some(v) = &mut self.village {
+            v.settings
+                .set_percent(feedback_audio::VolumeChannel::Effects, value.round() as u8);
+        }
         if let Some(view) = &mut self.view {
             view.set_volume(feedback_audio::VolumeChannel::Effects, value);
         }
@@ -758,6 +885,9 @@ impl ShanhaiProject {
 
     #[func]
     fn on_end_turn(&mut self) {
+        if self.village.is_some() {
+            return;
+        }
         if self
             .view
             .as_ref()

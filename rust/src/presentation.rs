@@ -1662,6 +1662,11 @@ impl BattleView {
         self.audio.set_volume(channel, percent);
         self.settings.set_percent(channel, percent);
     }
+    pub(crate) fn into_world_settings(mut self) -> SettingsUi {
+        self.stop_feedback();
+        self.settings.close();
+        self.settings
+    }
     pub fn stop_feedback(&mut self) {
         self.audio.shutdown();
         self.ally.player.stop();

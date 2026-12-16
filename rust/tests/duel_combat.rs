@@ -296,6 +296,7 @@ fn crossing_five_percent_runs_one_duel_regression_and_blackout() {
     let outcome = b.outcome().unwrap();
     assert_eq!(outcome.branch, Some(PrologueBranch::Rescue));
     assert!(outcome.changes[0].narrative_regression);
+    assert_eq!(outcome.changes[0].stage, "zheng.zero");
     assert!(b.violations().is_empty());
     b.events();
     b.advance(60.).unwrap();

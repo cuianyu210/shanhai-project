@@ -1240,6 +1240,9 @@ impl DuelCombat {
         self.events.push(DuelEvent::EvolutionTriggered);
     }
     fn complete_evolution(&mut self) {
+        // The completion tolerance can leave a positive tail (e.g. 108 frames at 60 Hz).
+        // Clear the active timer before rebuilding so the next frame cannot evolve again.
+        self.evolution_remaining = 0.;
         let next = self
             .stage()
             .next
@@ -1308,7 +1311,9 @@ impl DuelCombat {
                             changes: if closing.victory {
                                 vec![CreatureChange {
                                     creature: self.stage().owner.clone(),
-                                    stage: self.stage.clone(),
+                                    // Story-only form. Keep the active battle stage resolvable
+                                    // until the last animation and diagnostics have finished.
+                                    stage: format!("{}.zero", self.stage().owner),
                                     narrative_regression: true,
                                 }]
                             } else {

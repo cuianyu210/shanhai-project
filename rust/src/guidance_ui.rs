@@ -281,6 +281,7 @@ fn contrast_line(parent: &mut Gd<Node2D>) -> (Gd<Line2D>, Gd<Line2D>) {
 
 pub struct SettingsUi {
     overlay: Gd<Control>,
+    resume: Gd<godot::classes::Button>,
     music_percent: Gd<Label>,
     effects_percent: Gd<Label>,
 }
@@ -414,9 +415,14 @@ impl SettingsUi {
         overlay.hide();
         Self {
             overlay,
+            resume: close,
             music_percent,
             effects_percent,
         }
+    }
+    pub(crate) fn move_to_world(&mut self, hud: &Gd<godot::classes::Node>) {
+        self.overlay.reparent(hud);
+        self.resume.set_text("继续探索");
     }
     pub fn is_open(&self) -> bool {
         self.overlay.is_visible()

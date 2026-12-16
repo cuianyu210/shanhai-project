@@ -105,9 +105,24 @@ Remove-Item Env:SHANHAI_LEGACY_VALIDATION -ErrorAction SilentlyContinue
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/art_resources.gd','--quit-after','300') 'art-resources.log' 'ART_RESOURCES_PASS'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/actor_animation.gd','--quit-after','300') 'actor-animation.log' 'ACTOR_ANIMATION_PASS'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/creature_playback.gd','--quit-after','3600') 'creature-playback.log' 'CREATURE_PLAYBACK_PASS'
+# Reproduce both player sessions on the actual, integrity-checked opening model.
+try {
+    foreach ($seed in @('1797431655638495032','1797237769536500020')) {
+        $env:SHANHAI_SEED=$seed
+        Invoke-Check $GodotEngine @('--headless','--path','.','--fixed-fps','60','--script','res://tests/evolution_end_turn.gd','--quit-after','5000') "evolution-end-turn-$seed.log" 'EVOLUTION_END_TURN_PASS'
+    }
+} finally {
+    $env:SHANHAI_SEED='42'
+}
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/duel_audit.gd','--quit-after','600') 'duel-audit.log' 'DUEL_AUDIT_PASS'
 Invoke-Check $GodotEngine @('--headless','--path','.','--script','res://tests/opening_duel.gd','--quit-after','1200') 'opening-duel.log' 'OPENING_DUEL_PASS'
+Invoke-Check $GodotEngine @('--headless','--path','.','--fixed-fps','60','--script','res://tests/tanggu_world.gd','--quit-after','2200') 'tanggu-world.log' 'TANGGU_WORLD_PASS'
 if ($Render) {
+    $env:SHANHAI_WORLD_CAPTURE='1'
+    foreach ($size in @('1280x720','1600x900','1920x1080','1280x800')) {
+        Invoke-Check $GodotEngine @('--path','.','--resolution',$size,'--fixed-fps','60','--script','res://tests/tanggu_world.gd','--quit-after','2200') "tanggu-$size.log" 'TANGGU_WORLD_PASS'
+    }
+    Remove-Item Env:SHANHAI_WORLD_CAPTURE -ErrorAction SilentlyContinue
     $env:SHANHAI_DUEL_CAPTURE='1'
     foreach ($size in @('1280x720','1280x800','1200x900','1680x720','2548x1320')) {
         Invoke-Check $GodotEngine @('--path','.','--resolution',$size,'--script','res://tests/opening_duel.gd','--quit-after','1200') "opening-duel-$size.log" 'OPENING_DUEL_PASS'

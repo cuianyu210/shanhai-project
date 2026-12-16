@@ -6,7 +6,6 @@ func _initialize():
     main=load("res://Main.tscn").instantiate()
     root.add_child(main)
     current_scene=main
-    main.set_process(false)
     room=main.get_node("StageLayer/CombatRoom")
     call_deferred("verify")
 func step(seconds: float):
@@ -49,6 +48,11 @@ func verify_music_exit(music: Node):
     assert(slider.value==selected)
     print("MUSIC_RELEASE_PASS ",state().closing.phase," volume=",selected)
 func verify():
+    # Disable automatic stepping after _ready has registered the native callbacks.
+    # This fixture inspects both black frames on the same combat room. The world
+    # integration test independently allows the live process to unload that room.
+    main.set_process(false)
+    assert(not main.is_processing())
     var music=room.get_node("CombatSceneContainer/BattleMusic")
     var track=music.get_meta("playing_id")
     assert(track>0 and music.get_meta("event")=="Play_Tanggu")

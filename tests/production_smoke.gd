@@ -4,6 +4,8 @@ func _initialize():
 func verify():
     var main=load("res://Main.tscn").instantiate()
     root.add_child(main)
+    assert(not main.has_method("test_enter_village"))
+    assert(not main.has_method("test_world_state"))
     assert(not main.has_method("test_duel_start"))
     assert(not main.has_method("test_duel_state"))
     assert(not main.has_method("test_play"), "Production DLL must not expose test controls")
